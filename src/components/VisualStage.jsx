@@ -3,14 +3,19 @@ import { getSceneBg, getImageCandidates } from '../data/visualAssets';
 import { CharacterHalfBody, SmartImage } from './Emblems';
 import { palaceAudio } from '../engine/audio';
 
-// 已读句缓存（本会话内再次经过时直接整句显示，不重复打字）
-const SEEN_BEATS = new Set();
-
 function prefersReducedMotion() {
   if (typeof window === 'undefined' || !window.matchMedia) return false;
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
+/**
+ * 电影级画面模式舞台（参考 StoryDate 丝滑柔焦堆叠出字体验）：
+ * - 全屏场景插画 + 柔和底部暗幕 + 胶片微颗粒，无厚重黑框
+ * - 每一拍以 GPU 柔焦浮现（opacity + blur + translateY），零换行抖动
+ * - 已读节拍向上自然堆叠，顶部 72px mask-image 柔化融入画面，始终保留语境
+ * - 轻点屏幕任意处或按空格立即出下一拍，零卡顿、无需二次点击跳过
+ * - 保留自动播放、上滑/按钮回看、电影黑边遮幅、关键镜头微震动、边缘数值浮字
+ */
 export function VisualStage({
   sceneId = 'road',
   beats = [],
@@ -22,114 +27,107 @@ export function VisualStage({
   chromeVisible = false,
   onBeatsEnd,
 }) {
-  const [beatIdx, setBeatIdx] = useState(0);
-  const [displayedLen, setDisplayedLen] = useState(0);
+  const [visibleCount, setVisibleCount] = useState(1);
   const [autoPlay, setAutoPlay] = useState(false);
   const [showBacklog, setShowBacklog] = useState(false);
   const [shaking, setShaking] = useState(false);
+  const [idleHintVisible, setIdleHintVisible] = useState(false);
+  const scrollRef = useRef(null);
   const touchStartY = useRef(null);
-  const timerRef = useRef(null);
   const autoTimerRef = useRef(null);
+  const hintTimerRef = useRef(null);
 
   const beatsKey = beats.map((b) => b.text).join('|');
 
+  // 新一批节拍到来时从第 1 拍开始
   useEffect(() => {
-    setBeatIdx(0);
-    setDisplayedLen(0);
+    setVisibleCount(1);
+    setIdleHintVisible(false);
   }, [beatsKey]);
 
-  const currentBeat = beats[Math.min(beatIdx, Math.max(0, beats.length - 1))] || null;
+  const safeCount = Math.min(visibleCount, Math.max(1, beats.length));
+  const visibleBeats = beats.slice(0, safeCount);
+  const currentBeat = visibleBeats[visibleBeats.length - 1] || null;
   const activeSceneId = currentBeat?.sceneId || sceneId;
   const sceneBg = getSceneBg(activeSceneId);
   const bgCandidates = getImageCandidates(sceneBg.baseName);
 
-  const fullText = currentBeat?.text || '';
-  const alreadySeen = fullText ? SEEN_BEATS.has(fullText) : false;
-  const isTypingDone = !fullText || alreadySeen || displayedLen >= fullText.length;
-  const isLastBeat = beatIdx >= Math.max(0, beats.length - 1);
-  const showChoices = isLastBeat && isTypingDone;
+  const isAllShown = safeCount >= beats.length;
+
+  // 平滑滚动到底部新节拍
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTo({
+        top: scrollRef.current.scrollHeight,
+        behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+      });
+    }
+  }, [safeCount, isAllShown, beatsKey]);
 
   // 同步场景环境音
   useEffect(() => {
     palaceAudio.setAmbientScene(activeSceneId);
   }, [activeSceneId]);
 
-  // 关键时刻镜头震动 + 重音
+  // 每一拍浮现后轻柔显现「轻触继续」，关键拍触发轻微震动与落笔轻音
   useEffect(() => {
-    if (!currentBeat) return;
-    if (currentBeat.impact && !prefersReducedMotion()) {
+    clearTimeout(hintTimerRef.current);
+    setIdleHintVisible(false);
+
+    if (currentBeat) {
+      palaceAudio.playTypeTick();
+    }
+
+    if (currentBeat?.impact && !prefersReducedMotion()) {
       setShaking(true);
-      const t = setTimeout(() => setShaking(false), 320);
+      const t = setTimeout(() => setShaking(false), 280);
       return () => clearTimeout(t);
     }
-    return undefined;
-  }, [beatIdx, beatsKey]);
 
-  // 逐字打字机定时器（~35ms/字，逗号停 120ms，句末停 300ms）
-  useEffect(() => {
-    clearTimeout(timerRef.current);
-    if (!fullText) return undefined;
-
-    if (SEEN_BEATS.has(fullText)) {
-      setDisplayedLen(fullText.length);
-      return undefined;
+    if (!isAllShown) {
+      hintTimerRef.current = setTimeout(() => setIdleHintVisible(true), 280);
     }
-
-    if (displayedLen >= fullText.length) {
-      SEEN_BEATS.add(fullText);
-      return undefined;
-    }
-
-    const prevChar = displayedLen > 0 ? fullText[displayedLen - 1] : '';
-    let delay = 35;
-    if (/[，,；;：:、]/.test(prevChar)) delay = 120;
-    else if (/[。！？!?…]/.test(prevChar)) delay = 300;
-
-    timerRef.current = setTimeout(() => {
-      setDisplayedLen((n) => n + 1);
-      if (displayedLen % 2 === 0) {
-        palaceAudio.playTypeTick();
-      }
-    }, delay);
-
-    return () => clearTimeout(timerRef.current);
-  }, [fullText, displayedLen]);
+    return () => clearTimeout(hintTimerRef.current);
+  }, [safeCount, beatsKey, isAllShown]);
 
   // 全部节拍播完回调
   useEffect(() => {
-    if (showChoices && onBeatsEnd) {
+    if (isAllShown && onBeatsEnd) {
       onBeatsEnd();
     }
-  }, [showChoices, onBeatsEnd]);
+  }, [isAllShown, onBeatsEnd]);
 
-  // 自动播放（一句显示完停留 ~1.5s 后自动进入下一句）
+  // 自动播放（停留 ~1.6s 后丝滑推进下一拍）
   useEffect(() => {
     clearTimeout(autoTimerRef.current);
-    if (!autoPlay || !isTypingDone || isLastBeat || showBacklog) return undefined;
-
+    if (!autoPlay || isAllShown || showBacklog) return undefined;
     autoTimerRef.current = setTimeout(() => {
-      setBeatIdx((i) => Math.min(beats.length - 1, i + 1));
-      setDisplayedLen(0);
-    }, 1500);
-
+      setVisibleCount((n) => Math.min(beats.length, n + 1));
+    }, 1600);
     return () => clearTimeout(autoTimerRef.current);
-  }, [autoPlay, isTypingDone, isLastBeat, beats.length, showBacklog]);
+  }, [autoPlay, isAllShown, safeCount, beats.length, showBacklog]);
 
   const handleAdvance = useCallback(() => {
-    if (!fullText) return;
-    if (!isTypingDone) {
-      // 出字过程中点一下立即显示整句
-      clearTimeout(timerRef.current);
-      setDisplayedLen(fullText.length);
-      SEEN_BEATS.add(fullText);
-      return;
-    }
-    if (!isLastBeat) {
+    if (showBacklog) return;
+    if (!isAllShown) {
       palaceAudio.playClick();
-      setBeatIdx((i) => i + 1);
-      setDisplayedLen(0);
+      setVisibleCount((n) => Math.min(beats.length, n + 1));
     }
-  }, [fullText, isTypingDone, isLastBeat]);
+  }, [isAllShown, beats.length, showBacklog]);
+
+  // 支持空格键推进（桌面端体验更丝滑）
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.code === 'Space' && !showBacklog && document.activeElement?.tagName !== 'INPUT') {
+        if (!isAllShown) {
+          e.preventDefault();
+          handleAdvance();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [handleAdvance, isAllShown, showBacklog]);
 
   // 上滑打开回看
   const handleTouchStart = (e) => {
@@ -138,16 +136,15 @@ export function VisualStage({
   const handleTouchEnd = (e) => {
     if (touchStartY.current === null) return;
     const endY = e.changedTouches?.[0]?.clientY ?? touchStartY.current;
-    if (touchStartY.current - endY > 56) {
+    if (touchStartY.current - endY > 68) {
       setShowBacklog(true);
     }
     touchStartY.current = null;
   };
 
-  const renderedText = isTypingDone ? fullText : fullText.slice(0, displayedLen);
   const allHistory = [
     ...history,
-    ...beats.slice(0, beatIdx + 1).map((b) => ({ speaker: b.speaker, text: b.text })),
+    ...visibleBeats.map((b) => ({ speaker: b.speaker, text: b.text })),
   ];
 
   return (
@@ -155,12 +152,13 @@ export function VisualStage({
       className={`visual-stage-root ${shaking ? 'stage-shake' : ''}`}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
+      onClick={handleAdvance}
     >
       {/* 电影黑边遮幅 */}
       <div className="letterbox-bar letterbox-top" aria-hidden="true" />
       <div className="letterbox-bar letterbox-bottom" aria-hidden="true" />
 
-      {/* 全屏场景背景 + 缓慢推拉平移 + 淡入淡出 */}
+      {/* 全屏场景背景 + 柔和底幕 + 胶片微颗粒 */}
       <div className="visual-bg-layer" style={{ background: sceneBg.gradient }}>
         <SmartImage
           candidates={bgCandidates}
@@ -169,38 +167,24 @@ export function VisualStage({
           fallback={null}
         />
         <div className="visual-vignette" />
+        <div className="visual-film-grain" aria-hidden="true" />
       </div>
 
-      {/* 顶部右侧控制胶囊：地点标签 + 自动播放 + 回看 + 显隐界面 */}
-      <div className="visual-top-controls">
+      {/* 顶部右侧极简控制：地点 + 自动 + 回看 + 数值栏 */}
+      <div className="visual-top-controls" onClick={(e) => e.stopPropagation()}>
         <span className="visual-loc-tag">{sceneBg.label}</span>
         <div style={{ display: 'flex', gap: 6 }}>
           <button
             className={`visual-chip ${autoPlay ? 'active' : ''}`}
-            onClick={(e) => {
-              e.stopPropagation();
-              setAutoPlay((v) => !v);
-            }}
+            onClick={() => setAutoPlay((v) => !v)}
           >
             {autoPlay ? '自动中' : '自动'}
           </button>
-          <button
-            className="visual-chip"
-            onClick={(e) => {
-              e.stopPropagation();
-              setShowBacklog(true);
-            }}
-          >
+          <button className="visual-chip" onClick={() => setShowBacklog(true)}>
             回看
           </button>
           {onToggleChrome && (
-            <button
-              className="visual-chip"
-              onClick={(e) => {
-                e.stopPropagation();
-                onToggleChrome();
-              }}
-            >
+            <button className="visual-chip" onClick={onToggleChrome}>
               {chromeVisible ? '收起栏' : '数值栏'}
             </button>
           )}
@@ -208,10 +192,14 @@ export function VisualStage({
       </div>
 
       {/* 顶部可选附加条（如夜宴「今夜所求」进度条） */}
-      {headerSlot && <div className="visual-header-slot">{headerSlot}</div>}
+      {headerSlot && (
+        <div className="visual-header-slot" onClick={(e) => e.stopPropagation()}>
+          {headerSlot}
+        </div>
+      )}
 
-      {/* 边缘数值浮字（在一句话播完后安静浮出，不打断阅读） */}
-      {isTypingDone && pendingToasts.length > 0 && (
+      {/* 边缘数值浮字（安静浮出，不打断阅读） */}
+      {pendingToasts.length > 0 && (
         <div className="edge-toast-stack" aria-live="polite">
           {pendingToasts.map((t) => (
             <div key={t.id} className={`edge-toast ${t.positive ? 'pos' : 'neg'}`}>
@@ -222,13 +210,7 @@ export function VisualStage({
       )}
 
       {/* 角色半身立绘区 */}
-      <div
-        className="visual-actor-area"
-        onClick={() => {
-          // 轻点屏幕上方边缘可唤出/隐藏界面
-          if (onToggleChrome) onToggleChrome();
-        }}
-      >
+      <div className="visual-actor-area">
         {currentBeat?.charId && (
           <CharacterHalfBody
             charId={currentBeat.charId}
@@ -238,40 +220,44 @@ export function VisualStage({
         )}
       </div>
 
-      {/* 底部半透明文字区 + 选项卡片 */}
-      <div className="visual-bottom-dock">
-        {currentBeat && (
-          <div className="visual-dialogue-box" onClick={handleAdvance} role="button" tabIndex={0}>
-            {currentBeat.speaker && (
-              <div className="speaker-tag">{currentBeat.speaker}</div>
-            )}
-            <div className="visual-dialogue-text">
-              {renderedText}
-              {!isTypingDone && <span className="type-cursor" />}
+      {/* StoryDate 风格底部悬浮文字流（无厚重边框，顶部渐隐融入画面，柔焦逐拍浮现） */}
+      <div className="story-bottom-flow">
+        <div className="story-scroll-column" ref={scrollRef}>
+          {visibleBeats.map((beat, idx) => (
+            <div
+              key={`${beatsKey}_${idx}`}
+              className={`story-beat-block ${beat.speaker ? 'is-dialogue' : 'is-narration'}`}
+            >
+              {beat.speaker && <div className="story-speaker-label">{beat.speaker}</div>}
+              <p className="story-beat-text">{beat.text}</p>
             </div>
-            <div className="visual-beat-footer">
-              <span>
-                {beatIdx + 1} / {beats.length}
-              </span>
-              {!isTypingDone ? (
-                <span>点击显示整句</span>
-              ) : !isLastBeat ? (
-                <span className="beat-next-hint">点击继续 ▸</span>
-              ) : (
-                <span>{choicesSlot ? '请作抉择' : '本段已毕'}</span>
-              )}
-            </div>
-          </div>
-        )}
+          ))}
 
-        {showChoices && choicesSlot && (
-          <div className="visual-choices-dock">{choicesSlot}</div>
+          {/* 选项卡片（所有节拍浮现后柔焦展开） */}
+          {isAllShown && choicesSlot && (
+            <div className="story-choices-wrap" onClick={(e) => e.stopPropagation()}>
+              {choicesSlot}
+            </div>
+          )}
+        </div>
+
+        {/* 底部极简「轻触继续」提示 */}
+        {!isAllShown && (
+          <div className={`tap-continue-hint ${idleHintVisible ? 'visible' : ''}`}>
+            轻 触 继 续
+          </div>
         )}
       </div>
 
       {/* 回看历史台词浮层 */}
       {showBacklog && (
-        <div className="modal-backdrop" onClick={() => setShowBacklog(false)}>
+        <div
+          className="modal-backdrop"
+          onClick={(e) => {
+            e.stopPropagation();
+            setShowBacklog(false);
+          }}
+        >
           <div className="modal-box" onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
               <div className="section-label" style={{ marginBottom: 0 }}>本场台词回看</div>
@@ -284,12 +270,12 @@ export function VisualStage({
                   style={{
                     paddingBottom: 8,
                     borderBottom: '1px solid var(--border-hairline)',
-                    fontSize: 15,
+                    fontSize: 15.5,
                     lineHeight: 1.65,
                   }}
                 >
                   {item.speaker && (
-                    <div style={{ fontSize: 12, color: 'var(--cinnabar-light)', marginBottom: 2 }}>
+                    <div style={{ fontSize: 12, color: '#e5a973', marginBottom: 2 }}>
                       {item.speaker}
                     </div>
                   )}
@@ -360,7 +346,7 @@ export function WaxSealRitual({ night, decreeTitle, decreeTypeLabel, onUnsealed,
       <div className="section-label" style={{ color: '#c9b79c', letterSpacing: '0.24em' }}>
         第 {night} 夜 · 黄昏 · 慈宁宫密谕
       </div>
-      <div style={{ fontSize: 15, color: 'var(--text-warm)', marginBottom: 26 }}>
+      <div style={{ fontSize: 15.5, color: 'var(--text-warm)', marginBottom: 26 }}>
         内侍捧来一道火漆封缄的{decreeTypeLabel}
       </div>
 
@@ -390,10 +376,10 @@ export function WaxSealRitual({ night, decreeTitle, decreeTypeLabel, onUnsealed,
         <span className="wax-seal-char">懿</span>
       </button>
 
-      <div style={{ marginTop: 22, fontSize: 15, color: 'var(--text-silk)', letterSpacing: '0.1em' }}>
+      <div style={{ marginTop: 22, fontSize: 16, color: 'var(--text-silk)', letterSpacing: '0.1em' }}>
         {torn ? '蜡封已裂……' : holding ? '正在撕开火漆…' : '长按朱砂蜡封 · 拆开懿旨'}
       </div>
-      <div style={{ marginTop: 6, fontSize: 12.5, color: 'var(--text-muted)' }}>
+      <div style={{ marginTop: 6, fontSize: 13, color: 'var(--text-muted)' }}>
         （{decreeTitle}）
       </div>
 
@@ -401,7 +387,7 @@ export function WaxSealRitual({ night, decreeTitle, decreeTypeLabel, onUnsealed,
         <div style={{ marginTop: 28, display: 'flex', flexDirection: 'column', gap: 10, width: '100%', maxWidth: 280 }}>
           <button
             className="btn btn-ghost"
-            style={{ fontSize: 13 }}
+            style={{ fontSize: 13.5 }}
             disabled={swapLeft <= 0}
             onClick={onSwap}
           >

@@ -44,6 +44,11 @@ export function clampJudgeDeltas(raw = {}, hitSoftSpot = false) {
     dread: clamp(raw.dread, -10, 10),
     eyes: clamp(raw.eyes, -10, 10),
     silver: clamp(raw.silver, -12, 12),
+    goalProgress: clamp(
+      raw.goalProgress !== undefined ? raw.goalProgress : hitSoftSpot ? 52 : 26,
+      -10,
+      hitSoftSpot ? 55 : 40
+    ),
   };
 }
 

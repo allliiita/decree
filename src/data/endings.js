@@ -174,13 +174,18 @@ export function evaluateSeventhNightEnding(state) {
   const top = sorted[0];
   const second = sorted[1];
 
-  // 隐藏秘结局：诸王势均力敌（前两名储望差 <= 5 且最高不超过 68），且太后信任与朝臣忌惮皆在 48~82 的高段平衡
+  // 隐藏秘结局：仅「掌印」难度可触发，诸王势均力敌且太后信任与朝臣忌惮稳守中衡
   const balancedCourt =
     state.stats.trust >= 48 &&
     state.stats.trust <= 82 &&
     state.stats.dread >= 48 &&
     state.stats.dread <= 82;
-  if (top.ambition - second.ambition <= 5 && top.ambition <= 68 && balancedCourt) {
+  if (
+    state.difficulty === 'seal' &&
+    top.ambition - second.ambition <= 5 &&
+    top.ambition <= 68 &&
+    balancedCourt
+  ) {
     return { endingId: 'end_shadow_chancellor', winnerPrinceId: null };
   }
 

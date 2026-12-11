@@ -1,12 +1,14 @@
-// 核心游戏引擎：状态管理、数值平衡、世界记忆、懿旨流转、存档与前世记忆
+// 核心游戏引擎：状态管理、数值平衡、世界记忆、懿旨演戏结算、黎明结算、存档与前世记忆
 
 import { PRINCES, COURT_FIGURES, canTargetFulfillDecree, getPrinceById } from '../data/princes';
 import { buildShuffledDecreeDeck, DECREE_TYPES } from '../data/decrees';
 import { DAYTIME_EVENTS } from '../data/events';
 import { evaluateSeventhNightEnding, STAT_COLLAPSE_REASONS } from '../data/endings';
+import { rollDecreeOutcome } from '../data/decreeScenes';
 
 export const SAVE_KEY = 'decree_banquet_save_v1';
 export const META_KEY = 'decree_banquet_meta_v1';
+export const VIEW_MODE_KEY = 'decree_banquet_view_mode_v1';
 
 export const STAT_META = [
   { key: 'trust', label: '太后信任', short: '太后' },
@@ -14,6 +16,19 @@ export const STAT_META = [
   { key: 'eyes', label: '宫人耳目', short: '耳目' },
   { key: 'silver', label: '私库银两', short: '私库' },
 ];
+
+export function loadViewMode() {
+  try {
+    const val = localStorage.getItem(VIEW_MODE_KEY);
+    return val === 'text' ? 'text' : 'visual';
+  } catch {
+    return 'visual';
+  }
+}
+
+export function saveViewMode(mode) {
+  localStorage.setItem(VIEW_MODE_KEY, mode === 'text' ? 'text' : 'visual');
+}
 
 export function loadMeta() {
   try {
@@ -46,7 +61,14 @@ export function loadGameState() {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return null;
-    return JSON.parse(raw);
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.prologueDone === undefined) {
+      parsed.prologueDone = parsed.night > 1 || parsed.phase !== 'dusk';
+    }
+    if (parsed && !parsed.difficulty) {
+      parsed.difficulty = 'story';
+    }
+    return parsed;
   } catch {
     return null;
   }
@@ -68,15 +90,53 @@ function clampPrinceVal(val) {
   return Math.max(0, Math.min(100, Math.round(val)));
 }
 
-// 创建全新一局（随机初始数值 + 随机懿旨顺序 + 应用已选前世记忆）
-export function createNewGame(selectedPastLife = null) {
+// 对比前后状态，生成用于浮字提示与顶部数值条跳动的差异列表
+export function computeDeltaBadges(before, after) {
+  if (!before || !after) return [];
+  const badges = [];
+  for (const s of STAT_META) {
+    const diff = (after.stats?.[s.key] ?? 0) - (before.stats?.[s.key] ?? 0);
+    if (diff !== 0) {
+      badges.push({
+        id: `${s.key}_${Date.now()}_${Math.random()}`,
+        statKey: s.key,
+        label: `${s.label} ${diff > 0 ? `+${diff}` : diff}`,
+        positive: diff > 0,
+      });
+    }
+  }
+  for (const p of PRINCES) {
+    const fDiff = (after.princes?.[p.id]?.favor ?? 0) - (before.princes?.[p.id]?.favor ?? 0);
+    const aDiff = (after.princes?.[p.id]?.ambition ?? 0) - (before.princes?.[p.id]?.ambition ?? 0);
+    if (fDiff !== 0) {
+      badges.push({
+        id: `${p.id}_f_${Date.now()}_${Math.random()}`,
+        statKey: null,
+        label: `${p.rank}好感 ${fDiff > 0 ? `+${fDiff}` : fDiff}`,
+        positive: fDiff > 0,
+      });
+    }
+    if (aDiff !== 0) {
+      badges.push({
+        id: `${p.id}_a_${Date.now()}_${Math.random()}`,
+        statKey: null,
+        label: `${p.rank}储望 ${aDiff > 0 ? `+${aDiff}` : aDiff}`,
+        positive: aDiff > 0,
+      });
+    }
+  }
+  return badges.slice(0, 6);
+}
+
+// 创建全新一局（支持「听书」默认难度与「掌印」完整难度；第一夜固定教学剧本）
+export function createNewGame(selectedPastLife = null, difficulty = 'story') {
   const deck = buildShuffledDecreeDeck();
-  const minBase = selectedPastLife === 'pl_lamp_oil' ? 46 : 40;
+  const minBase = selectedPastLife === 'pl_lamp_oil' ? 46 : 42;
   const stats = {
-    trust: randRange(minBase, 58),
-    dread: randRange(minBase, 56),
-    eyes: randRange(minBase, 56),
-    silver: randRange(minBase, 58),
+    trust: randRange(minBase, 56),
+    dread: randRange(minBase, 54),
+    eyes: randRange(minBase, 54),
+    silver: randRange(minBase, 56),
   };
 
   if (selectedPastLife === 'pl_iron_ring') stats.silver = clampStat(stats.silver + 8);
@@ -95,35 +155,41 @@ export function createNewGame(selectedPastLife = null) {
 
     princes[p.id] = {
       id: p.id,
-      favor: clampPrinceVal(p.initialFavor + randRange(-4, 4) + favorBoost),
-      ambition: clampPrinceVal(p.initialAmbition + randRange(-4, 4)),
+      favor: clampPrinceVal(p.initialFavor + randRange(-3, 3) + favorBoost),
+      ambition: clampPrinceVal(p.initialAmbition + randRange(-3, 3)),
       softSpotKnown: revealedByPastLife,
-      awayUntilNight: 0, // > current night 则不在京城
+      awayUntilNight: 0,
     };
   });
 
   const initialState = {
     started: true,
+    difficulty: difficulty === 'seal' ? 'seal' : 'story',
+    storyRescueUsed: false, // 听书难度：首次触及 0 或 100 时给予一次挽回机会
+    prologueDone: false, // 首次进入先播 6 拍倒叙开场钩子
     night: 1,
-    phase: 'dusk', // 'dusk' | 'day' | 'banquet' | 'ending'
+    phase: 'dusk', // 'dusk' | 'day' | 'banquet' | 'dawn' | 'ending'
     stats,
+    nightStartStats: { ...stats },
+    nightStartMemoryCount: 0,
     princes,
     disappointments: 0,
-    ivoryUsed: false, // 前世记忆《象牙宫牌》是否已抵消过一次过期
+    ivoryUsed: false,
     deck,
-    activeDecrees: [], // 最多同时压2道
+    activeDecrees: [],
     completedDecrees: [],
-    pendingDecree: null, // 黄昏刚拆开或待拆开的懿旨
+    pendingDecree: null,
     duskUnsealed: false,
-    swapLeft: 1, // 每局1次换旨
-    rewindsLeft: selectedPastLife === 'pl_vermilion_brush' ? 3 : 2, // 每局2次（秘结局前世3次）回溯
-    duskSnapshot: null, // 当夜黄昏快照，用于回溯
-    actionsLeft: 2, // 白天行动次数（永远不够用）
+    swapLeft: 1,
+    rewindsLeft: selectedPastLife === 'pl_vermilion_brush' ? 3 : 2,
+    duskSnapshot: null,
+    actionsLeft: 2,
     usedEventIds: [],
-    nightEvents: [], // 今夜白天刷出的可触发事件
-    crisisResolved: false, // 第三夜「北境告急」是否已处理
-    banquet: null, // 当前夜宴状态
-    memories: [], // 世界记忆与传话网络
+    nightEvents: [],
+    crisisResolved: false,
+    banquet: null,
+    dawnSummary: null,
+    memories: [],
     logs: [
       {
         night: 1,
@@ -132,37 +198,61 @@ export function createNewGame(selectedPastLife = null) {
     ],
     lastFeedback: null,
     selectedPastLife,
-    ending: null, // { endingId, reason, winnerPrinceId }
+    ending: null,
   };
 
   return prepareDusk(initialState);
 }
 
-// 抽取今夜黄昏待拆懿旨
+export function getMaxDisappointments(state) {
+  return state?.difficulty === 'story' ? 4 : 3;
+}
+
+// 抽取今夜黄昏待拆懿旨（第一夜固定为简单铜品恩旨，不随机）
 export function prepareDusk(state) {
   const next = structuredClone(state);
   next.phase = 'dusk';
   next.duskUnsealed = false;
   next.banquet = null;
-  next.actionsLeft = 2;
+  next.dawnSummary = null;
+  next.actionsLeft = next.night === 1 ? 1 : 2;
+  next.nightStartStats = { ...next.stats };
+  next.nightStartMemoryCount = next.memories.length;
 
-  // 若牌堆耗尽则补洗
-  if (!next.deck.length) {
-    next.deck = buildShuffledDecreeDeck();
+  if (next.night === 1) {
+    next.pendingDecree = {
+      templateId: 'en_copper_tutorial',
+      uid: `tutorial_en_${Date.now()}`,
+      type: 'en',
+      grade: 'copper',
+      title: '赏赐灯节绸缎',
+      flavor: '「圣上病中，宫里莫太凄清。挑个体面人，替哀家赏两匹云锦。」',
+      silverCost: 8,
+      issuedNight: 1,
+      dueNight: 2,
+    };
+  } else {
+    if (!next.deck.length) {
+      next.deck = buildShuffledDecreeDeck();
+    }
+    const drawn = next.deck.shift();
+    next.pendingDecree = {
+      ...drawn,
+      issuedNight: next.night,
+      dueNight: Math.min(7, next.night + 1),
+    };
   }
-  const drawn = next.deck.shift();
-  next.pendingDecree = {
-    ...drawn,
-    issuedNight: next.night,
-    dueNight: Math.min(7, next.night + 1), // 限两夜内办成（第7夜须当夜办成）
-  };
 
-  // 保存当夜黄昏快照（供「回溯到当夜黄昏」使用）
   next.duskSnapshot = null;
   next.duskSnapshot = structuredClone({
     night: next.night,
+    difficulty: next.difficulty,
+    storyRescueUsed: next.storyRescueUsed,
+    prologueDone: true,
     phase: 'dusk',
     stats: next.stats,
+    nightStartStats: next.nightStartStats,
+    nightStartMemoryCount: next.nightStartMemoryCount,
     princes: next.princes,
     disappointments: next.disappointments,
     ivoryUsed: next.ivoryUsed,
@@ -172,7 +262,7 @@ export function prepareDusk(state) {
     pendingDecree: next.pendingDecree,
     duskUnsealed: false,
     swapLeft: next.swapLeft,
-    actionsLeft: 2,
+    actionsLeft: next.actionsLeft,
     usedEventIds: next.usedEventIds,
     nightEvents: [],
     crisisResolved: next.crisisResolved,
@@ -183,7 +273,7 @@ export function prepareDusk(state) {
   return next;
 }
 
-// 应用数值变化 + 检查前世缓和 + 检查 0 / 100 崩盘
+// 应用数值变化 + 听书难度首次触极值警告挽回 + 检查 0 / 100 崩盘
 export function applyStatDeltas(state, deltas = {}) {
   const next = structuredClone(state);
   const stepBack = next.selectedPastLife === 'pl_step_back';
@@ -199,22 +289,25 @@ export function applyStatDeltas(state, deltas = {}) {
     }
   }
 
-  // 检查是否触及 0 或 100
   for (const key of ['trust', 'dread', 'eyes', 'silver']) {
-    if (next.stats[key] <= 0) {
+    const label = STAT_META.find((s) => s.key === key)?.label || key;
+    if (next.stats[key] <= 0 || next.stats[key] >= 100) {
+      // 听书难度：首次触及 0 或 100 时给予一次警告和挽回机会
+      if (next.difficulty === 'story' && !next.storyRescueUsed) {
+        next.storyRescueUsed = true;
+        const hitLow = next.stats[key] <= 0;
+        next.stats[key] = hitLow ? 12 : 88;
+        const rescueMsg = `⚠ 险些出事！「${label}」触及极值，幸赖你临机应变勉强拉回至 ${next.stats[key]}（听书难度仅此一次挽回机会，再触极值便会出局）。`;
+        next.logs.push({ night: next.night, text: rescueMsg });
+        next.lastFeedback = rescueMsg;
+        continue;
+      }
+
+      const hitLow = next.stats[key] <= 0;
       next.phase = 'ending';
       next.ending = {
-        endingId: 'end_collapse_zero',
-        reason: STAT_COLLAPSE_REASONS[`${key}_0`],
-        winnerPrinceId: null,
-      };
-      return next;
-    }
-    if (next.stats[key] >= 100) {
-      next.phase = 'ending';
-      next.ending = {
-        endingId: 'end_collapse_hundred',
-        reason: STAT_COLLAPSE_REASONS[`${key}_100`],
+        endingId: hitLow ? 'end_collapse_zero' : 'end_collapse_hundred',
+        reason: STAT_COLLAPSE_REASONS[`${key}_${hitLow ? '0' : '100'}`],
         winnerPrinceId: null,
       };
       return next;
@@ -224,7 +317,7 @@ export function applyStatDeltas(state, deltas = {}) {
   return next;
 }
 
-// 写入世界记忆（并自动记录传话）
+// 写入世界记忆
 export function addWorldMemory(state, { targetId, summary, rumorTo, rumorText }) {
   if (!summary) return state;
   const next = structuredClone(state);
@@ -239,7 +332,7 @@ export function addWorldMemory(state, { targetId, summary, rumorTo, rumorText })
   return next;
 }
 
-// 黄昏：拆开懿旨并进入白昼（若手上已压2道，最旧一道被迫退回计一次失望）
+// 黄昏：拆开懿旨并进入白昼
 export function unsealPendingDecree(state) {
   let next = structuredClone(state);
   if (!next.pendingDecree) return next;
@@ -258,11 +351,12 @@ export function unsealPendingDecree(state) {
       overflowMsg = `手上最多同时压两道懿旨！旧旨「${dropped.title}」逾期退回，太后记你一道「失望」（${next.disappointments}/3）。`;
     }
     next.logs.push({ night: next.night, text: overflowMsg });
-    if (next.disappointments >= 3) {
+    const maxDis = getMaxDisappointments(next);
+    if (next.disappointments >= maxDis) {
       next.phase = 'ending';
       next.ending = {
         endingId: 'end_three_disappointments',
-        reason: '累计三道太后懿旨未办成，慈宁宫收回了你的象牙宫牌。',
+        reason: `累计 ${maxDis} 道太后懿旨未办成，慈宁宫收回了你的象牙宫牌。`,
         winnerPrinceId: null,
       };
       return next;
@@ -281,7 +375,7 @@ export function unsealPendingDecree(state) {
   return enterDaytime(next);
 }
 
-// 黄昏：换旨（每局一次，有代价：太后信任 -12，宫人耳目 +8）
+// 黄昏：换旨
 export function swapPendingDecree(state) {
   if (state.swapLeft <= 0 || !state.pendingDecree || state.duskUnsealed) return state;
   let next = structuredClone(state);
@@ -303,28 +397,33 @@ export function swapPendingDecree(state) {
   return next;
 }
 
-// 回溯到当夜黄昏（每局两次，保留回溯次数扣减）
+// 回溯到当夜黄昏
 export function rewindToCurrentDusk(state) {
   if (state.rewindsLeft <= 0 || !state.duskSnapshot) return state;
   const restored = structuredClone(state.duskSnapshot);
-  const newState = {
+  return {
     ...restored,
     started: true,
     rewindsLeft: state.rewindsLeft - 1,
     duskSnapshot: structuredClone(state.duskSnapshot),
     selectedPastLife: state.selectedPastLife,
     banquet: null,
+    dawnSummary: null,
     ending: null,
     lastFeedback: `时光倒流，你回到了第${restored.night}夜黄昏拆旨之前（剩余回溯 ${state.rewindsLeft - 1} 次）。`,
   };
-  return newState;
 }
 
-// 进入白昼：抽取今夜可触发的 3 个宫廷事件
+// 进入白昼（第一夜为教学夜，不刷杂乱事件，只专注办妥第一道恩旨）
 export function enterDaytime(state) {
   const next = structuredClone(state);
   next.phase = 'day';
-  next.actionsLeft = 2;
+  next.actionsLeft = next.night === 1 ? 1 : 2;
+
+  if (next.night === 1) {
+    next.nightEvents = [];
+    return next;
+  }
 
   const eligible = DAYTIME_EVENTS.filter((evt) => {
     if (next.night < evt.minNight || next.night > evt.maxNight) return false;
@@ -336,48 +435,57 @@ export function enterDaytime(state) {
     return true;
   });
 
-  // 随机挑出 3 个事件（保证时间永远不够用）
   const shuffled = [...eligible].sort(() => Math.random() - 0.5);
   next.nightEvents = shuffled.slice(0, 3).map((e) => e.id);
   return next;
 }
 
-// 办理一道懿旨（消耗 1 次白昼行动）
-export function fulfillDecree(state, decreeUid, targetId) {
+// 演完办旨短场景并结算（可能：稳妥办成 / 办成但被人看见 / 办砸）
+export function resolveDecreeScene(state, decreeUid, targetId, approachId) {
   let next = structuredClone(state);
   const idx = next.activeDecrees.findIndex((d) => d.uid === decreeUid);
-  if (idx === -1) return next;
+  if (idx === -1) return { nextState: next, outcomeType: 'failed', narrative: '未找到该懿旨。', witnessNote: null };
   const decree = next.activeDecrees[idx];
 
   const princeMeta = getPrinceById(targetId);
   const courtMeta = COURT_FIGURES.find((c) => c.id === targetId);
   const targetMeta = princeMeta || courtMeta;
-  if (!targetMeta) return next;
-
-  if (!canTargetFulfillDecree(targetMeta.grade, decree.grade)) {
-    next.lastFeedback = '办理对象品级不足，无法承接此懿旨！';
-    return next;
+  if (!targetMeta || !canTargetFulfillDecree(targetMeta.grade, decree.grade)) {
+    return { nextState: next, outcomeType: 'failed', narrative: '办理对象品级不足，无法承接此旨。', witnessNote: null };
   }
 
-  // 若是皇子且正在离京
-  if (princeMeta && next.princes[targetId].awayUntilNight > next.night) {
-    next.lastFeedback = `${princeMeta.name}尚在京外，无法对其办旨。`;
-    return next;
+  const outcomeType = rollDecreeOutcome(decree, targetId, approachId, next);
+  const targetDisplay = princeMeta ? `${princeMeta.rank}${princeMeta.name}` : `${targetMeta.rank}${targetMeta.name}`;
+  next.actionsLeft = Math.max(0, next.actionsLeft - 1);
+
+  // 情形 1：办砸了（懿旨仍在手，消耗 1 次行动并触发反噬）
+  if (outcomeType === 'failed') {
+    const failDeltas = { trust: -6, eyes: +6, dread: +4 };
+    if (princeMeta) {
+      next.princes[targetId].favor = clampPrinceVal(next.princes[targetId].favor - 6);
+    }
+    next = applyStatDeltas(next, failDeltas);
+    const witnessNote = `办旨受挫！${targetDisplay}推托婉拒，「${decree.title}」未能办成，仍在你案头压着。`;
+    const narrative = princeMeta
+      ? `${targetDisplay}神色微冷，借口身子不适或公务缠身将你挡在门外。这一趟不仅白白耗去半日时辰，慈宁宫那边也已听到风声。`
+      : `${targetDisplay}吓得连连告罪，推说力有不逮。你一时没压住场面，这道懿旨只得暂且带回。`;
+    next.logs.push({ night: next.night, text: witnessNote });
+    next.lastFeedback = witnessNote;
+    return { nextState: next, outcomeType: 'failed', narrative, witnessNote };
   }
 
+  // 情形 2 / 3：办成（success 或 spotted）
   const isHalfSilver = next.selectedPastLife === 'pl_double_ledger' && decree.type === 'en';
   const silverCost = isHalfSilver ? Math.ceil((decree.silverCost || 0) / 2) : decree.silverCost || 0;
-
   let statDeltas = { trust: +6, dread: 0, eyes: 0, silver: -silverCost };
-  let feedbackParts = [`已对${princeMeta ? princeMeta.rank + princeMeta.name : targetMeta.rank + targetMeta.name}办成「${decree.title}」`];
   let memoryPayload = null;
+  let witnessNote = null;
 
   if (decree.type === 'en') {
     statDeltas.eyes += 4;
     if (princeMeta) {
       next.princes[targetId].favor = clampPrinceVal(next.princes[targetId].favor + 12);
       next.princes[targetId].ambition = clampPrinceVal(next.princes[targetId].ambition + 10);
-      // 帮一个皇子，必得罪其政敌！
       const conflicts = princeMeta.conflictMap || {};
       const conflictIds = Object.keys(conflicts);
       conflictIds.forEach((rivalId) => {
@@ -392,10 +500,8 @@ export function fulfillDecree(state, decreeUid, targetId) {
         rumorTo: firstRival || null,
         rumorText: firstRival ? conflicts[firstRival].rumor : null,
       };
-      feedbackParts.push(`${princeMeta.name}好感+12、储望+10，其政敌已暗生怨怼`);
     } else {
       statDeltas.dread -= 4;
-      feedbackParts.push('以朝臣搪塞恩旨，稳住了朝堂风评');
     }
   } else if (decree.type === 'chong') {
     statDeltas.eyes += 9;
@@ -403,10 +509,8 @@ export function fulfillDecree(state, decreeUid, targetId) {
     if (princeMeta) {
       next.princes[targetId].favor = clampPrinceVal(next.princes[targetId].favor + 9);
       next.princes[targetId].ambition = clampPrinceVal(next.princes[targetId].ambition + 6);
-      // 宠旨夜谈有机会顺带套出软肋线索
       if (!next.princes[targetId].softSpotKnown) {
         next.princes[targetId].softSpotKnown = true;
-        feedbackParts.push(`私会间你探得了${princeMeta.name}的软肋！`);
       }
       const rivalId = princeMeta.rivals[0];
       if (rivalId) {
@@ -420,7 +524,6 @@ export function fulfillDecree(state, decreeUid, targetId) {
       }
     } else {
       statDeltas.eyes += 4;
-      feedbackParts.push('传召宫廷近臣问话，宫人耳目大涨');
     }
   } else if (decree.type === 'fa') {
     statDeltas.dread += 10;
@@ -439,10 +542,8 @@ export function fulfillDecree(state, decreeUid, targetId) {
         rumorTo: targetId,
         rumorText: `${princeMeta.rank}记恨你借太后罚旨折辱于他，眼神冷若冰霜。`,
       };
-      feedbackParts.push(`${princeMeta.name}好感-14、储望-12，满朝震动`);
     } else {
       statDeltas.dread += 4;
-      feedbackParts.push('拿朝臣立威，未直接得罪诸位皇子');
     }
   } else if (decree.type === 'qian') {
     statDeltas.dread += 7;
@@ -457,25 +558,46 @@ export function fulfillDecree(state, decreeUid, targetId) {
         rumorTo: targetId,
         rumorText: `${princeMeta.rank}认定你是故意在争储关头将他支开京城。`,
       };
-      feedbackParts.push(`${princeMeta.name}已被遣离京城两夜`);
+    }
+  }
+
+  // 若「办成了但被人看见」，当场叠加明确目击代价
+  if (outcomeType === 'spotted') {
+    statDeltas.eyes += 8;
+    const rivalId = princeMeta?.rivals?.[0];
+    const rivalMeta = rivalId ? getPrinceById(rivalId) : null;
+    if (rivalMeta) {
+      next.princes[rivalId].favor = clampPrinceVal(next.princes[rivalId].favor - 5);
+      witnessNote = `你办成了「${decree.title}」——但${rivalMeta.rank}府上的人在宫门外看见了你的轿撵！（宫人耳目 +8，${rivalMeta.rank}好感 -5）`;
+      memoryPayload = {
+        targetId,
+        summary: `你替${targetDisplay}办成了「${decree.title}」，行踪却在宫门外走漏。`,
+        rumorTo: rivalId,
+        rumorText: `${rivalMeta.rank}府上的人在宫门外撞见你去寻${targetDisplay}，已将此事记入暗账。`,
+      };
     } else {
-      feedbackParts.push(`${targetMeta.name}已奉命离京办差`);
+      witnessNote = `你办成了「${decree.title}」——但茶房小宫女在回廊转角瞧见了全过程，风声很快传开。（宫人耳目 +8）`;
     }
   }
 
   next.activeDecrees.splice(idx, 1);
-  next.completedDecrees.push({ ...decree, targetId, completedNight: next.night });
-  next.actionsLeft = Math.max(0, next.actionsLeft - 1);
+  next.completedDecrees.push({ ...decree, targetId, targetDisplay, completedNight: next.night });
 
   if (memoryPayload) {
     next = addWorldMemory(next, memoryPayload);
   }
   next = applyStatDeltas(next, statDeltas);
-  const summaryLine = feedbackParts.join('；') + '。';
-  next.logs.push({ night: next.night, text: summaryLine });
-  next.lastFeedback = summaryLine;
 
-  return next;
+  const narrative =
+    outcomeType === 'spotted'
+      ? `${targetDisplay}最终接下了「${decree.title}」。你松了一口气走出殿门，却瞥见朱红宫墙拐角处，一道熟悉的暗影匆匆隐去。`
+      : `进退有度，滴水不漏。${targetDisplay}顺顺当当接下了「${decree.title}」，慈宁宫交办的差事就此了结。`;
+
+  const logLine = witnessNote || `已稳妥对${targetDisplay}办成「${decree.title}」。`;
+  next.logs.push({ night: next.night, text: logLine });
+  next.lastFeedback = logLine;
+
+  return { nextState: next, outcomeType, narrative, witnessNote };
 }
 
 // 解决第三夜固定危机「北境告急」
@@ -505,7 +627,7 @@ export function resolveNight3Crisis(state, choice) {
   return next;
 }
 
-// 解决白昼宫廷事件（消耗 1 次行动）
+// 解决白昼宫廷事件
 export function resolveDaytimeEvent(state, eventId, choiceIndex) {
   let next = structuredClone(state);
   const evt = DAYTIME_EVENTS.find((e) => e.id === eventId);
@@ -540,35 +662,74 @@ export function resolveDaytimeEvent(state, eventId, choiceIndex) {
   return next;
 }
 
-// 结束当夜夜宴，结算过期懿旨并推进到下一夜（或第七夜终局）
+// 结束当夜夜宴 -> 结算「今夜所求」+ 过期懿旨 -> 进入「黎明结算」页（第七夜直入终局）
 export function finishNightAndAdvance(state) {
   let next = structuredClone(state);
+
+  // 1. 结算夜宴「今夜所求」成败
+  let banquetGoalResult = null;
+  if (next.banquet && next.banquet.goal) {
+    const { princeId, goal, goalProgress = 0 } = next.banquet;
+    const succeeded = goalProgress >= 100;
+    const eff = succeeded ? goal.reward : goal.penalty;
+    if (eff) {
+      if (eff.favor && next.princes[princeId]) {
+        next.princes[princeId].favor = clampPrinceVal(next.princes[princeId].favor + eff.favor);
+      }
+      if (eff.ambition && next.princes[princeId]) {
+        next.princes[princeId].ambition = clampPrinceVal(next.princes[princeId].ambition + eff.ambition);
+      }
+      if (eff.revealSoftSpot && next.princes[princeId]) {
+        next.princes[princeId].softSpotKnown = true;
+      }
+      next = applyStatDeltas(next, eff);
+    }
+    banquetGoalResult = {
+      title: goal.title,
+      succeeded,
+      progress: Math.min(100, goalProgress),
+    };
+    next.logs.push({
+      night: next.night,
+      text: succeeded
+        ? `【夜宴所求达成】${goal.title}。`
+        : `【夜宴所求未竟】${goal.title}（进度 ${goalProgress}%）。`,
+    });
+    if (next.phase === 'ending') return next;
+  }
+
   next.banquet = null;
 
-  // 检查今夜是否有到期未办成的懿旨
+  // 2. 结算过期懿旨
   const expired = next.activeDecrees.filter((d) => d.dueNight <= next.night);
   const remaining = next.activeDecrees.filter((d) => d.dueNight > next.night);
   next.activeDecrees = remaining;
 
-  let expiredAlert = null;
+  const expiredTitles = [];
   for (const dec of expired) {
+    expiredTitles.push(`${DECREE_TYPES[dec.type].fullName}「${dec.title}」`);
     if (next.selectedPastLife === 'pl_ivory_token' && !next.ivoryUsed) {
       next.ivoryUsed = true;
       next = applyStatDeltas(next, { trust: -10 });
-      expiredAlert = `懿旨「${dec.title}」过期未办，幸赖前世《象牙宫牌》免记失望（太后信任 -10）。`;
-      next.logs.push({ night: next.night, text: expiredAlert });
+      next.logs.push({
+        night: next.night,
+        text: `懿旨「${dec.title}」过期未办，幸赖前世《象牙宫牌》免记失望（太后信任 -10）。`,
+      });
       if (next.phase === 'ending') return next;
     } else {
       next.disappointments += 1;
-      expiredAlert = `懿旨「${dec.title}」过期未办！太后记你一道「失望」（${next.disappointments}/3）。`;
-      next.logs.push({ night: next.night, text: expiredAlert });
+      next.logs.push({
+        night: next.night,
+        text: `懿旨「${dec.title}」过期未办！太后记你一道「失望」（${next.disappointments}/3）。`,
+      });
       next = applyStatDeltas(next, { trust: -6 });
       if (next.phase === 'ending') return next;
-      if (next.disappointments >= 3) {
+      const maxDis = getMaxDisappointments(next);
+      if (next.disappointments >= maxDis) {
         next.phase = 'ending';
         next.ending = {
           endingId: 'end_three_disappointments',
-          reason: '累计三道太后懿旨过期未办，慈宁宫收回了你的象牙宫牌。',
+          reason: `累计 ${maxDis} 道太后懿旨过期未办，慈宁宫收回了你的象牙宫牌。`,
           winnerPrinceId: null,
         };
         return next;
@@ -576,7 +737,7 @@ export function finishNightAndAdvance(state) {
     }
   }
 
-  // 若已过第七夜 -> 判定最终结局
+  // 3. 若已过第七夜 -> 判定最终结局
   if (next.night >= 7) {
     const res = evaluateSeventhNightEnding(next);
     next.phase = 'ending';
@@ -588,11 +749,44 @@ export function finishNightAndAdvance(state) {
     return next;
   }
 
-  // 推进至下一夜黄昏
-  next.night += 1;
-  next = prepareDusk(next);
-  if (expiredAlert) {
-    next.lastFeedback = expiredAlert;
+  // 4. 组装「黎明结算」摘要
+  const completedTonight = next.completedDecrees
+    .filter((d) => d.completedNight === next.night)
+    .map((d) => `${DECREE_TYPES[d.type].fullName}「${d.title}」→ ${d.targetDisplay || ''}`);
+
+  const statDiffs = {};
+  for (const s of STAT_META) {
+    const startVal = next.nightStartStats?.[s.key] ?? next.stats[s.key];
+    statDiffs[s.key] = next.stats[s.key] - startVal;
   }
+
+  const newRumors = next.memories
+    .slice(next.nightStartMemoryCount || 0)
+    .map((m) => m.rumorText || m.summary)
+    .filter(Boolean);
+
+  const cliffhanger =
+    next.night === 1
+      ? '五更天色微青，你推开暖阁门，发现门缝下塞着一张没有署名的素笺——上头只有一行墨迹未干的小字：「别信慈宁宫里的每一盏灯。明夜见。」'
+      : null;
+
+  next.phase = 'dawn';
+  next.lastFeedback = null;
+  next.dawnSummary = {
+    night: next.night,
+    completedTonight,
+    expiredTitles,
+    statDiffs,
+    newRumors,
+    banquetGoalResult,
+    cliffhanger,
+  };
   return next;
+}
+
+// 从「黎明结算」迈入下一夜黄昏
+export function advanceFromDawn(state) {
+  const next = structuredClone(state);
+  next.night += 1;
+  return prepareDusk(next);
 }

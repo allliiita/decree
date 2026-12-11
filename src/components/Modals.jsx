@@ -4,94 +4,160 @@ import { ENDINGS } from '../data/endings';
 import { DECREE_DECK_TEMPLATES } from '../data/decrees';
 import { STAT_META } from '../engine/gameState';
 import { loadAiConfig, saveAiConfig } from '../engine/judge';
+import { palaceAudio } from '../engine/audio';
 
-// OpenAI / DeepSeek 兼容裁判接口配置弹窗
-export function AiConfigModal({ onClose }) {
-  const [cfg, setCfg] = useState(loadAiConfig);
+// 综合设置弹窗（画面/文字模式切换、听书/掌印难度、声效与落笔声、OpenAI/DeepSeek 裁判）
+export function SettingsModal({
+  viewMode,
+  onChangeViewMode,
+  difficulty,
+  onChangeDifficulty,
+  muted,
+  onToggleMute,
+  onClose,
+}) {
+  const [typeSfx, setTypeSfx] = useState(() => palaceAudio.isTypeSfxEnabled());
+  const [aiCfg, setAiCfg] = useState(loadAiConfig);
+  const [showAi, setShowAi] = useState(false);
   const [saved, setSaved] = useState(false);
 
-  const handleSave = (e) => {
+  const handleSaveAi = (e) => {
     e.preventDefault();
-    saveAiConfig(cfg);
+    saveAiConfig(aiCfg);
     setSaved(true);
-    setTimeout(() => {
-      setSaved(false);
-      onClose();
-    }, 650);
+    setTimeout(() => setSaved(false), 1200);
   };
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal-box" onClick={(e) => e.stopPropagation()}>
-        <div className="section-label">夜宴自由输入裁判 · 接口配置</div>
-        <h3 className="card-title" style={{ fontSize: 17 }}>
-          OpenAI / DeepSeek 兼容裁判
-        </h3>
-        <p className="card-desc" style={{ fontSize: 12.5, marginBottom: 12 }}>
-          不填写也能使用内置本地规则裁判完整通关。开启后，夜宴自由输入将由兼容接口判断意图并生成即兴对白；所有数值变动仍由本地规则引擎严格锁限，AI 无法改规则或新增结局。
-        </p>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+          <div className="section-label" style={{ marginBottom: 0 }}>宫闱设置</div>
+          <button className="icon-btn" onClick={onClose}>关闭</button>
+        </div>
 
-        <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13.5, cursor: 'pointer' }}>
+        {/* 1. 画面 / 文字模式 */}
+        <div style={{ marginBottom: 14 }}>
+          <div style={{ fontSize: 13.5, color: 'var(--text-silk)', marginBottom: 6 }}>呈现方式</div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+            <button
+              className={`btn ${viewMode === 'visual' ? 'btn-primary' : 'btn-ghost'}`}
+              onClick={() => onChangeViewMode('visual')}
+            >
+              画面模式（默认）
+            </button>
+            <button
+              className={`btn ${viewMode === 'text' ? 'btn-primary' : 'btn-ghost'}`}
+              onClick={() => onChangeViewMode('text')}
+            >
+              文字模式
+            </button>
+          </div>
+          <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>
+            画面模式按节拍打字机呈现、配场景插画与立绘；文字模式整段快速阅读。
+          </div>
+        </div>
+
+        {/* 2. 难度切换：听书 / 掌印 */}
+        <div style={{ marginBottom: 14 }}>
+          <div style={{ fontSize: 13.5, color: 'var(--text-silk)', marginBottom: 6 }}>游玩难度</div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+            <button
+              className={`btn ${difficulty === 'story' ? 'btn-primary' : 'btn-ghost'}`}
+              onClick={() => onChangeDifficulty('story')}
+            >
+              听书（轻松）
+            </button>
+            <button
+              className={`btn ${difficulty === 'seal' ? 'btn-primary' : 'btn-ghost'}`}
+              onClick={() => onChangeDifficulty('seal')}
+            >
+              掌印（完整）
+            </button>
+          </div>
+          <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>
+            {difficulty === 'story'
+              ? '听书：首次触及 0/100 给予挽回机会，失望上限 4 道，附极淡倾向提示。'
+              : '掌印：严守完整规则，无提示，可触发隐藏秘结局《深宫女相》。'}
+          </div>
+        </div>
+
+        {/* 3. 声效与落笔声 */}
+        <div style={{ marginBottom: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 14 }}>
+            <span>环境音与宫廷音效</span>
+            <button className="icon-btn" onClick={onToggleMute}>
+              {muted ? '已静音（点此开启）' : '已开启'}
+            </button>
+          </label>
+          <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 14 }}>
+            <span>打字机极轻落笔声（默认关闭）</span>
             <input
               type="checkbox"
-              checked={cfg.enabled}
-              onChange={(e) => setCfg({ ...cfg, enabled: e.target.checked })}
+              checked={typeSfx}
+              onChange={(e) => {
+                setTypeSfx(e.target.checked);
+                palaceAudio.setTypeSfxEnabled(e.target.checked);
+              }}
             />
-            启用外部 AI 裁判（接口失败时自动回退本地）
           </label>
+        </div>
 
-          <div>
-            <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 4 }}>
-              Base URL（如 https://api.deepseek.com/v1 或 https://api.openai.com/v1）
-            </div>
-            <input
-              className="text-input"
-              style={{ width: '100%' }}
-              value={cfg.baseUrl}
-              onChange={(e) => setCfg({ ...cfg, baseUrl: e.target.value })}
-              placeholder="https://api.deepseek.com/v1"
-            />
-          </div>
+        <div className="divider-line" />
 
-          <div>
-            <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 4 }}>API Key（仅存于本机浏览器 localStorage）</div>
-            <input
-              type="password"
-              className="text-input"
-              style={{ width: '100%' }}
-              value={cfg.apiKey}
-              onChange={(e) => setCfg({ ...cfg, apiKey: e.target.value })}
-              placeholder="sk-..."
-            />
-          </div>
+        {/* 4. 外部 AI 裁判配置折叠区 */}
+        <div>
+          <button
+            type="button"
+            className="btn btn-ghost"
+            style={{ justifyContent: 'space-between', fontSize: 13.5 }}
+            onClick={() => setShowAi((v) => !v)}
+          >
+            <span>OpenAI / DeepSeek 兼容裁判配置</span>
+            <span>{showAi ? '收起 ▲' : '展开 ▼'}</span>
+          </button>
 
-          <div>
-            <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 4 }}>Model 名称</div>
-            <input
-              className="text-input"
-              style={{ width: '100%' }}
-              value={cfg.model}
-              onChange={(e) => setCfg({ ...cfg, model: e.target.value })}
-              placeholder="deepseek-chat / gpt-4o-mini"
-            />
-          </div>
-
-          <div style={{ display: 'flex', gap: 8, marginTop: 6 }}>
-            <button type="submit" className="btn btn-primary">
-              {saved ? '已保存' : '保存配置'}
-            </button>
-            <button type="button" className="btn btn-ghost" onClick={onClose}>
-              关闭
-            </button>
-          </div>
-        </form>
+          {showAi && (
+            <form onSubmit={handleSaveAi} style={{ display: 'flex', flexDirection: 'column', gap: 9, marginTop: 10 }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13.5 }}>
+                <input
+                  type="checkbox"
+                  checked={aiCfg.enabled}
+                  onChange={(e) => setAiCfg({ ...aiCfg, enabled: e.target.checked })}
+                />
+                启用外部 AI 裁判（接口失败自动回退本地）
+              </label>
+              <input
+                className="text-input"
+                value={aiCfg.baseUrl}
+                onChange={(e) => setAiCfg({ ...aiCfg, baseUrl: e.target.value })}
+                placeholder="Base URL (如 https://api.deepseek.com/v1)"
+              />
+              <input
+                type="password"
+                className="text-input"
+                value={aiCfg.apiKey}
+                onChange={(e) => setAiCfg({ ...aiCfg, apiKey: e.target.value })}
+                placeholder="API Key (仅存本地浏览器)"
+              />
+              <input
+                className="text-input"
+                value={aiCfg.model}
+                onChange={(e) => setAiCfg({ ...aiCfg, model: e.target.value })}
+                placeholder="Model (如 deepseek-chat)"
+              />
+              <button type="submit" className="btn btn-amber btn-sm">
+                {saved ? '已保存配置' : '保存裁判配置'}
+              </button>
+            </form>
+          )}
+        </div>
       </div>
     </div>
   );
 }
 
-// 开发者调试面板：跳转任意一夜、修改四维与皇子数值、触发结局、解锁全部图鉴
+// 开发者调试面板（保持原有完整能力不变）
 export function DevPanelModal({ state, onPatchState, onUnlockAllEndings, onTriggerEnding, onClose }) {
   const [targetNight, setTargetNight] = useState(state.night);
   const [targetPhase, setTargetPhase] = useState(state.phase === 'ending' ? 'day' : state.phase);
@@ -133,10 +199,12 @@ export function DevPanelModal({ state, onPatchState, onUnlockAllEndings, onTrigg
               className="btn btn-amber btn-sm"
               onClick={() => {
                 onPatchState((draft) => {
+                  draft.prologueDone = true;
                   draft.night = targetNight;
                   draft.phase = targetPhase;
                   draft.actionsLeft = 2;
                   draft.banquet = null;
+                  draft.dawnSummary = null;
                   draft.ending = null;
                   if (targetNight === 3) draft.crisisResolved = false;
                   if (targetPhase === 'dusk' && !draft.pendingDecree) {
@@ -181,7 +249,7 @@ export function DevPanelModal({ state, onPatchState, onUnlockAllEndings, onTrigg
             ))}
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8, fontSize: 12 }}>
-            <span>太后失望：{state.disappointments} / 3</span>
+            <span>太后失望：{state.disappointments}</span>
             <button
               className="icon-btn"
               onClick={() =>
@@ -196,7 +264,7 @@ export function DevPanelModal({ state, onPatchState, onUnlockAllEndings, onTrigg
               className="icon-btn"
               onClick={() =>
                 onPatchState((draft) => {
-                  draft.disappointments = Math.min(3, draft.disappointments + 1);
+                  draft.disappointments = Math.min(4, draft.disappointments + 1);
                 })
               }
             >

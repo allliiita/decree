@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import { ENDINGS, getEndingById } from '../data/endings';
 import { getPrinceById } from '../data/princes';
+import { getImageCandidates } from '../data/visualAssets';
 import { STAT_META } from '../engine/gameState';
 import { palaceAudio } from '../engine/audio';
+import { SmartImage } from './Emblems';
 
 // 将结局卡绘制为高清 PNG 方便玩家保存或分享
 function exportEndingCardPng(ending, state, winnerPrince) {
@@ -138,6 +140,21 @@ export function EndingShareView({ state, meta, onRestartWithPastLife, onOpenGall
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       <div className="ending-share-card">
+        <SmartImage
+          candidates={getImageCandidates('card_ending')}
+          alt="结局卡底纹"
+          style={{
+            position: 'absolute',
+            inset: 0,
+            width: '100%',
+            height: '100%',
+            objectFit: 'cover',
+            opacity: 0.22,
+            pointerEvents: 'none',
+          }}
+          fallback={null}
+        />
+        <div style={{ position: 'relative', zIndex: 1 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
           <div>
             <div className="section-label" style={{ marginBottom: 4 }}>
@@ -219,6 +236,7 @@ export function EndingShareView({ state, meta, onRestartWithPastLife, onOpenGall
             {ending.pastLife.desc}
           </div>
         </div>
+        </div>
       </div>
 
       {/* 行动按钮：立刻携带此记忆再开一局！ */}
@@ -226,11 +244,39 @@ export function EndingShareView({ state, meta, onRestartWithPastLife, onOpenGall
         className="btn btn-primary"
         onClick={() => {
           palaceAudio.playUnsealDecree();
-          onRestartWithPastLife(ending.pastLife.id);
+          onRestartWithPastLife(ending.pastLife.id, state.difficulty);
         }}
       >
         携《{ending.pastLife.name}》立刻再开一局
       </button>
+
+      {state.difficulty === 'story' && (
+        <div
+          className="palace-card"
+          style={{
+            padding: '11px 13px',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: 10,
+            borderColor: 'var(--border-accent)',
+          }}
+        >
+          <div style={{ fontSize: 13.5, color: 'var(--text-warm)' }}>
+            已历一局「听书」，下一局不妨试试<strong style={{ color: 'var(--text-silk)' }}>「掌印」</strong>完整规则，解锁隐藏结局《深宫女相》。
+          </div>
+          <button
+            className="btn btn-amber btn-sm"
+            style={{ whiteSpace: 'nowrap' }}
+            onClick={() => {
+              palaceAudio.playUnsealDecree();
+              onRestartWithPastLife(ending.pastLife.id, 'seal');
+            }}
+          >
+            试「掌印」
+          </button>
+        </div>
+      )}
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
         <button

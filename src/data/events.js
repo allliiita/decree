@@ -3,7 +3,7 @@
 export const NIGHT3_CRISIS = {
   id: 'night3_northern_crisis',
   title: '第三夜 · 北境告急',
-  subtitle: '八百里加急红翎入宫，辽骑破了雁门外哨',
+  subtitle: '八百里加急红翎入宫，朔漠部铁骑破了雁门外哨',
   narrative:
     '暮色未沉，三匹吐血的驿马倒在午门外。兵部尚书跪在慈宁宫阶下，手里捧着染血的军报：北境三镇断粮，非得有一位皇子挂帅督战，才能稳住军心。老皇帝在榻上昏睡不醒，太后把那支赤金令箭推到你案前——「哀家问你，派谁去？」',
   choices: [
@@ -54,7 +54,7 @@ export const NIGHT3_CRISIS = {
       princeId: 'xiao_jue',
       label: '派三皇子萧珏带银议和',
       tag: '以银换和平 · 离京两夜',
-      hint: '需贴补私库银两，他会用商贾手腕买通北狄部落，储望暗涨。',
+      hint: '需贴补私库银两，他会用商贾手腕买通朔漠部，储望暗涨。',
       outcomeText:
         '萧珏拨了一圈沉香算珠，笑眯眯地应下：「打仗太费银子，还是做买卖划算。」他带走两车现银与一箱江南丝绸，临走前悄悄把九公主的药方塞进你袖中。',
       statDeltas: { trust: +4, dread: -6, eyes: +4, silver: -15 },
@@ -67,7 +67,7 @@ export const NIGHT3_CRISIS = {
         targetId: 'xiao_jue',
         summary: '第三夜你托三皇子带银北上议和，并替他照看九公主。',
         rumorTo: 'xiao_lin',
-        rumorText: '大皇子听说你们花银子向北狄买平安，在西苑怒折了一支旧箭。',
+        rumorText: '大皇子听说你们花银子向朔漠部买平安，在西苑怒折了一支旧箭。',
       },
     },
     {
@@ -77,7 +77,7 @@ export const NIGHT3_CRISIS = {
       tag: '病王出奇招 · 离京两夜',
       hint: '人人以为你在送病秧子去死，却不知他袖中藏着最毒的筹码。',
       outcomeText:
-        '萧澈咳了两声，拢紧月白狐裘，竟连一声推辞也没有。「女官既想看雪地红梅，」他垂眸轻笑，「那我便去画一幅回来。」后来军报传来，北狄大营一夜疫起，不战自退。',
+        '萧澈咳了两声，拢紧月白狐裘，竟连一声推辞也没有。「女官既想看雪地红梅，」他垂眸轻笑，「那我便去画一幅回来。」后来军报传来，朔漠部大营一夜疫起，不战自退。',
       statDeltas: { trust: +2, dread: +8, eyes: -6, silver: -4 },
       princeDeltas: {
         xiao_che: { favor: +8, ambition: +17, awayUntilNight: 5 },

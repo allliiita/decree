@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { getSceneBg, getImageCandidates } from '../data/visualAssets';
-import { CharacterHalfBody, SmartImage } from './Emblems';
+import { getSceneBg, getImageCandidates, getPortraitCandidates } from '../data/visualAssets';
+import { SmartImage } from './Emblems';
 import { palaceAudio } from '../engine/audio';
 
 function prefersReducedMotion() {
@@ -9,12 +9,12 @@ function prefersReducedMotion() {
 }
 
 /**
- * 电影级画面模式舞台（参考 StoryDate 丝滑柔焦堆叠出字体验）：
- * - 全屏场景插画 + 柔和底部暗幕 + 胶片微颗粒，无厚重黑框
- * - 每一拍以 GPU 柔焦浮现（opacity + blur + translateY），零换行抖动
- * - 已读节拍向上自然堆叠，顶部 72px mask-image 柔化融入画面，始终保留语境
- * - 轻点屏幕任意处或按空格立即出下一拍，零卡顿、无需二次点击跳过
- * - 保留自动播放、上滑/按钮回看、电影黑边遮幅、关键镜头微震动、边缘数值浮字
+ * 电影级全屏单镜头舞台（完全对齐 StoryDate 电影镜头与柔焦堆叠手感）：
+ * - 人物立绘本身就是 2:3 全景电影剧照：有角色在场时直接全屏切为人物中景/近景镜头，无角色时切为空镜场景，绝不把方图贴在画面正中
+ * - 切镜头 1.1s 交叉淡化 + 14s 缓慢镜头呼吸（scale 1.07 -> 1.0）+ 真实 SVG feTurbulence 胶片颗粒
+ * - 逐拍 0.65s 柔焦浮现（opacity + blur(6px) + y:10px），无黑框、顶部 80px mask 渐隐堆叠
+ * - 选项 70ms 逐条交错浮现 + 350ms 快点防误触保护
+ * - 延迟 1.4s 缓慢呼吸的「轻 触 继 续」提示
  */
 export function VisualStage({
   sceneId = 'road',
@@ -31,18 +31,20 @@ export function VisualStage({
   const [autoPlay, setAutoPlay] = useState(false);
   const [showBacklog, setShowBacklog] = useState(false);
   const [shaking, setShaking] = useState(false);
-  const [idleHintVisible, setIdleHintVisible] = useState(false);
+  const [choicesReadyAt, setChoicesReadyAt] = useState(0);
+
+  // 双层交叉淡化背景状态：保留上一帧镜头，新镜头 1.1s 淡入覆盖
+  const [activeShot, setActiveShot] = useState(null);
+  const [prevShot, setPrevShot] = useState(null);
+
   const scrollRef = useRef(null);
   const touchStartY = useRef(null);
   const autoTimerRef = useRef(null);
-  const hintTimerRef = useRef(null);
 
   const beatsKey = beats.map((b) => b.text).join('|');
 
-  // 新一批节拍到来时从第 1 拍开始
   useEffect(() => {
     setVisibleCount(1);
-    setIdleHintVisible(false);
   }, [beatsKey]);
 
   const safeCount = Math.min(visibleCount, Math.max(1, beats.length));
@@ -50,9 +52,39 @@ export function VisualStage({
   const currentBeat = visibleBeats[visibleBeats.length - 1] || null;
   const activeSceneId = currentBeat?.sceneId || sceneId;
   const sceneBg = getSceneBg(activeSceneId);
-  const bgCandidates = getImageCandidates(sceneBg.baseName);
+
+  // 决定当前镜头的全屏剧照候选列表：有角色时切全屏人物剧照（自动回落平静图 -> 场景空镜），无角色时用场景空镜
+  const currentCharId = currentBeat?.charId || null;
+  const currentExpr = currentBeat?.expression || 'calm';
+  const shotKey = currentCharId ? `char:${currentCharId}:${currentExpr}:${activeSceneId}` : `scene:${activeSceneId}`;
+  const shotCandidates = currentCharId
+    ? [...getPortraitCandidates(currentCharId, currentExpr), ...getImageCandidates(sceneBg.baseName)]
+    : getImageCandidates(sceneBg.baseName);
+  const isCharacterShot = Boolean(currentCharId);
+
+  // 镜头切换时触发平滑 1.1s 交叉淡化
+  useEffect(() => {
+    setActiveShot((curr) => {
+      if (curr && curr.key === shotKey) return curr;
+      if (curr) setPrevShot(curr);
+      return {
+        key: shotKey,
+        candidates: shotCandidates,
+        gradient: sceneBg.gradient,
+        isCharacterShot,
+        label: sceneBg.label,
+      };
+    });
+  }, [shotKey]);
 
   const isAllShown = safeCount >= beats.length;
+
+  // 记录选项出现时间戳（350ms 防快点误触保护）
+  useEffect(() => {
+    if (isAllShown && choicesSlot) {
+      setChoicesReadyAt(Date.now());
+    }
+  }, [isAllShown, beatsKey, Boolean(choicesSlot)]);
 
   // 平滑滚动到底部新节拍
   useEffect(() => {
@@ -69,41 +101,32 @@ export function VisualStage({
     palaceAudio.setAmbientScene(activeSceneId);
   }, [activeSceneId]);
 
-  // 每一拍浮现后轻柔显现「轻触继续」，关键拍触发轻微震动与落笔轻音
+  // 关键拍镜头微震动 + 轻柔落笔声
   useEffect(() => {
-    clearTimeout(hintTimerRef.current);
-    setIdleHintVisible(false);
-
     if (currentBeat) {
       palaceAudio.playTypeTick();
     }
-
     if (currentBeat?.impact && !prefersReducedMotion()) {
       setShaking(true);
-      const t = setTimeout(() => setShaking(false), 280);
+      const t = setTimeout(() => setShaking(false), 300);
       return () => clearTimeout(t);
     }
+    return undefined;
+  }, [safeCount, beatsKey]);
 
-    if (!isAllShown) {
-      hintTimerRef.current = setTimeout(() => setIdleHintVisible(true), 280);
-    }
-    return () => clearTimeout(hintTimerRef.current);
-  }, [safeCount, beatsKey, isAllShown]);
-
-  // 全部节拍播完回调
   useEffect(() => {
     if (isAllShown && onBeatsEnd) {
       onBeatsEnd();
     }
   }, [isAllShown, onBeatsEnd]);
 
-  // 自动播放（停留 ~1.6s 后丝滑推进下一拍）
+  // 自动播放（停留 1.8s 后推进下一拍）
   useEffect(() => {
     clearTimeout(autoTimerRef.current);
     if (!autoPlay || isAllShown || showBacklog) return undefined;
     autoTimerRef.current = setTimeout(() => {
       setVisibleCount((n) => Math.min(beats.length, n + 1));
-    }, 1600);
+    }, 1800);
     return () => clearTimeout(autoTimerRef.current);
   }, [autoPlay, isAllShown, safeCount, beats.length, showBacklog]);
 
@@ -115,10 +138,10 @@ export function VisualStage({
     }
   }, [isAllShown, beats.length, showBacklog]);
 
-  // 支持空格键推进（桌面端体验更丝滑）
+  // 空格 / 回车键推进
   useEffect(() => {
     const onKeyDown = (e) => {
-      if (e.code === 'Space' && !showBacklog && document.activeElement?.tagName !== 'INPUT') {
+      if ((e.code === 'Space' || e.code === 'Enter') && !showBacklog && document.activeElement?.tagName !== 'INPUT') {
         if (!isAllShown) {
           e.preventDefault();
           handleAdvance();
@@ -136,16 +159,32 @@ export function VisualStage({
   const handleTouchEnd = (e) => {
     if (touchStartY.current === null) return;
     const endY = e.changedTouches?.[0]?.clientY ?? touchStartY.current;
-    if (touchStartY.current - endY > 68) {
+    if (touchStartY.current - endY > 72) {
       setShowBacklog(true);
     }
     touchStartY.current = null;
+  };
+
+  // 快点防误触拦截器（选项刚出现 350ms 内不触发误点）
+  const handleChoicesClickCapture = (e) => {
+    if (Date.now() - choicesReadyAt < 350) {
+      e.stopPropagation();
+      e.preventDefault();
+    }
   };
 
   const allHistory = [
     ...history,
     ...visibleBeats.map((b) => ({ speaker: b.speaker, text: b.text })),
   ];
+
+  const renderShot = activeShot || {
+    key: shotKey,
+    candidates: shotCandidates,
+    gradient: sceneBg.gradient,
+    isCharacterShot,
+    label: sceneBg.label,
+  };
 
   return (
     <div
@@ -158,19 +197,34 @@ export function VisualStage({
       <div className="letterbox-bar letterbox-top" aria-hidden="true" />
       <div className="letterbox-bar letterbox-bottom" aria-hidden="true" />
 
-      {/* 全屏场景背景 + 柔和底幕 + 胶片微颗粒 */}
-      <div className="visual-bg-layer" style={{ background: sceneBg.gradient }}>
-        <SmartImage
-          candidates={bgCandidates}
-          alt={sceneBg.label}
-          className="visual-bg-img"
-          fallback={null}
-        />
+      {/* 全屏电影镜头层（空镜 / 人物近景直接全屏无缝 1.1s 交叉淡化 + 14s 缓慢推远） */}
+      <div className="visual-bg-layer" style={{ background: renderShot.gradient }}>
+        {prevShot && prevShot.key !== renderShot.key && (
+          <div key={`prev_${prevShot.key}`} className="cinema-shot-layer cinema-shot-prev">
+            <SmartImage
+              candidates={prevShot.candidates}
+              alt=""
+              className={`cinema-shot-img ${prevShot.isCharacterShot ? 'shot-portrait' : 'shot-scene'}`}
+              fallback={null}
+            />
+          </div>
+        )}
+        <div
+          key={`curr_${renderShot.key}`}
+          className={`cinema-shot-layer cinema-shot-curr ${currentBeat?.impact ? 'shot-impact' : ''}`}
+        >
+          <SmartImage
+            candidates={renderShot.candidates}
+            alt={renderShot.label}
+            className={`cinema-shot-img ${renderShot.isCharacterShot ? 'shot-portrait' : 'shot-scene'}`}
+            fallback={null}
+          />
+        </div>
         <div className="visual-vignette" />
         <div className="visual-film-grain" aria-hidden="true" />
       </div>
 
-      {/* 顶部右侧极简控制：地点 + 自动 + 回看 + 数值栏 */}
+      {/* 顶部极简控制胶囊：地点 + 自动 + 回看 + 数值栏 */}
       <div className="visual-top-controls" onClick={(e) => e.stopPropagation()}>
         <span className="visual-loc-tag">{sceneBg.label}</span>
         <div style={{ display: 'flex', gap: 6 }}>
@@ -209,18 +263,10 @@ export function VisualStage({
         </div>
       )}
 
-      {/* 角色半身立绘区 */}
-      <div className="visual-actor-area">
-        {currentBeat?.charId && (
-          <CharacterHalfBody
-            charId={currentBeat.charId}
-            expression={currentBeat.expression || 'calm'}
-            impact={Boolean(currentBeat.impact)}
-          />
-        )}
-      </div>
+      {/* 上半屏留白：让电影剧照与人物眼神完整呼吸，不再贴任何方框 */}
+      <div className="cinema-breathing-space" />
 
-      {/* StoryDate 风格底部悬浮文字流（无厚重边框，顶部渐隐融入画面，柔焦逐拍浮现） */}
+      {/* 底部悬浮文字流（无黑框，顶部 80px 渐隐融入画面，0.65s 柔焦堆叠） */}
       <div className="story-bottom-flow">
         <div className="story-scroll-column" ref={scrollRef}>
           {visibleBeats.map((beat, idx) => (
@@ -233,17 +279,21 @@ export function VisualStage({
             </div>
           ))}
 
-          {/* 选项卡片（所有节拍浮现后柔焦展开） */}
+          {/* 选项卡片（70ms 逐条交错柔焦浮现 + 350ms 防误触） */}
           {isAllShown && choicesSlot && (
-            <div className="story-choices-wrap" onClick={(e) => e.stopPropagation()}>
+            <div
+              className="story-choices-wrap"
+              onClickCapture={handleChoicesClickCapture}
+              onClick={(e) => e.stopPropagation()}
+            >
               {choicesSlot}
             </div>
           )}
         </div>
 
-        {/* 底部极简「轻触继续」提示 */}
+        {/* 延迟 1.4s 才缓慢呼吸浮现的继续提示 */}
         {!isAllShown && (
-          <div className={`tap-continue-hint ${idleHintVisible ? 'visible' : ''}`}>
+          <div key={`hint_${safeCount}`} className="tap-continue-hint">
             轻 触 继 续
           </div>
         )}
@@ -275,7 +325,7 @@ export function VisualStage({
                   }}
                 >
                   {item.speaker && (
-                    <div style={{ fontSize: 12, color: '#e5a973', marginBottom: 2 }}>
+                    <div style={{ fontSize: 12, color: '#e7b07a', marginBottom: 2 }}>
                       {item.speaker}
                     </div>
                   )}
@@ -333,68 +383,86 @@ export function WaxSealRitual({ night, decreeTitle, decreeTypeLabel, onUnsealed,
 
   return (
     <div className={`wax-ritual-overlay ${torn ? 'wax-torn' : ''}`} style={{ position: 'relative' }}>
+      <SmartImage
+        candidates={getImageCandidates('card_decree')}
+        alt=""
+        style={{
+          position: 'absolute',
+          inset: 0,
+          width: '100%',
+          height: '100%',
+          objectFit: 'cover',
+          opacity: 0.22,
+          filter: 'blur(2px)',
+          pointerEvents: 'none',
+        }}
+        fallback={null}
+      />
+      <div className="visual-film-grain" aria-hidden="true" />
       {onToggleChrome && (
         <button
           type="button"
           className="visual-chip"
-          style={{ position: 'absolute', top: 16, right: 14 }}
+          style={{ position: 'absolute', top: 18, right: 14, zIndex: 5 }}
           onClick={onToggleChrome}
         >
           显/隐菜单
         </button>
       )}
-      <div className="section-label" style={{ color: '#c9b79c', letterSpacing: '0.24em' }}>
-        第 {night} 夜 · 黄昏 · 慈宁宫密谕
-      </div>
-      <div style={{ fontSize: 15.5, color: 'var(--text-warm)', marginBottom: 26 }}>
-        内侍捧来一道火漆封缄的{decreeTypeLabel}
-      </div>
-
-      <button
-        type="button"
-        className={`wax-seal-btn ${holding ? 'holding' : ''}`}
-        onPointerDown={startHold}
-        onPointerUp={stopHold}
-        onPointerLeave={stopHold}
-        onPointerCancel={stopHold}
-        onContextMenu={(e) => e.preventDefault()}
-      >
-        <svg className="wax-ring" viewBox="0 0 120 120">
-          <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(236,226,207,0.16)" strokeWidth="3" />
-          <circle
-            cx="60"
-            cy="60"
-            r="52"
-            fill="none"
-            stroke="#c94a3a"
-            strokeWidth="3.5"
-            strokeDasharray={ringCircumference}
-            strokeDashoffset={dashOffset}
-            transform="rotate(-90 60 60)"
-          />
-        </svg>
-        <span className="wax-seal-char">懿</span>
-      </button>
-
-      <div style={{ marginTop: 22, fontSize: 16, color: 'var(--text-silk)', letterSpacing: '0.1em' }}>
-        {torn ? '蜡封已裂……' : holding ? '正在撕开火漆…' : '长按朱砂蜡封 · 拆开懿旨'}
-      </div>
-      <div style={{ marginTop: 6, fontSize: 13, color: 'var(--text-muted)' }}>
-        （{decreeTitle}）
-      </div>
-
-      {!torn && (
-        <div style={{ marginTop: 28, display: 'flex', flexDirection: 'column', gap: 10, width: '100%', maxWidth: 280 }}>
-          <button
-            className="btn btn-ghost"
-            style={{ fontSize: 13.5 }}
-            disabled={swapLeft <= 0}
-            onClick={onSwap}
-          >
-            {swapLeft > 0 ? '未拆先请「换旨」（信任-12，耳目+8）' : '本局换旨已用尽'}
-          </button>
+      <div style={{ position: 'relative', zIndex: 2, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+        <div className="section-label" style={{ color: '#c9b79c', letterSpacing: '0.24em' }}>
+          第 {night} 夜 · 黄昏 · 慈宁宫密谕
         </div>
-      )}
+        <div style={{ fontSize: 15.5, color: 'var(--text-warm)', marginBottom: 26 }}>
+          内侍捧来一道火漆封缄的{decreeTypeLabel}
+        </div>
+
+        <button
+          type="button"
+          className={`wax-seal-btn ${holding ? 'holding' : ''}`}
+          onPointerDown={startHold}
+          onPointerUp={stopHold}
+          onPointerLeave={stopHold}
+          onPointerCancel={stopHold}
+          onContextMenu={(e) => e.preventDefault()}
+        >
+          <svg className="wax-ring" viewBox="0 0 120 120">
+            <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(236,226,207,0.16)" strokeWidth="3" />
+            <circle
+              cx="60"
+              cy="60"
+              r="52"
+              fill="none"
+              stroke="#c94a3a"
+              strokeWidth="3.5"
+              strokeDasharray={ringCircumference}
+              strokeDashoffset={dashOffset}
+              transform="rotate(-90 60 60)"
+            />
+          </svg>
+          <span className="wax-seal-char">懿</span>
+        </button>
+
+        <div style={{ marginTop: 22, fontSize: 16, color: 'var(--text-silk)', letterSpacing: '0.1em' }}>
+          {torn ? '蜡封已裂……' : holding ? '正在撕开火漆…' : '长按朱砂蜡封 · 拆开懿旨'}
+        </div>
+        <div style={{ marginTop: 6, fontSize: 13, color: 'var(--text-muted)' }}>
+          （{decreeTitle}）
+        </div>
+
+        {!torn && (
+          <div style={{ marginTop: 28, display: 'flex', flexDirection: 'column', gap: 10, width: '100%', maxWidth: 280 }}>
+            <button
+              className="btn btn-ghost"
+              style={{ fontSize: 13.5 }}
+              disabled={swapLeft <= 0}
+              onClick={onSwap}
+            >
+              {swapLeft > 0 ? '未拆先请「换旨」（信任-12，耳目+8）' : '本局换旨已用尽'}
+            </button>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

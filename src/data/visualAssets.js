@@ -64,6 +64,42 @@ export const SCENE_BACKGROUNDS = {
     gradient:
       'radial-gradient(circle at 50% 16%, rgba(120, 96, 82, 0.24), transparent 60%), linear-gradient(180deg, #171414 0%, #0b0a0a 100%)',
   },
+  // 黑帮世界 5 处场景（缺图时使用对应港风暗夜氛围渐变）
+  scene_club: {
+    id: 'scene_club',
+    label: '夜总会包厢',
+    baseName: 'bg_club',
+    gradient:
+      'radial-gradient(ellipse 75% 45% at 50% 18%, rgba(168, 46, 54, 0.28), transparent 65%), linear-gradient(180deg, #1a1012 0%, #0b090a 100%)',
+  },
+  scene_dock: {
+    id: 'scene_dock',
+    label: '旧码头',
+    baseName: 'bg_dock',
+    gradient:
+      'radial-gradient(circle at 35% 22%, rgba(62, 92, 114, 0.3), transparent 60%), linear-gradient(180deg, #0f161c 0%, #090c0f 100%)',
+  },
+  scene_mansion: {
+    id: 'scene_mansion',
+    label: '老宅佛堂',
+    baseName: 'bg_mansion',
+    gradient:
+      'radial-gradient(ellipse 70% 42% at 50% 16%, rgba(166, 124, 70, 0.22), transparent 65%), linear-gradient(180deg, #1a1510 0%, #0d0b09 100%)',
+  },
+  scene_car: {
+    id: 'scene_car',
+    label: '雨夜车内',
+    baseName: 'bg_car',
+    gradient:
+      'radial-gradient(circle at 68% 24%, rgba(76, 98, 120, 0.26), transparent 58%), linear-gradient(180deg, #111418 0%, #090b0d 100%)',
+  },
+  scene_alley: {
+    id: 'scene_alley',
+    label: '霓虹后巷',
+    baseName: 'bg_alley',
+    gradient:
+      'radial-gradient(circle at 30% 20%, rgba(154, 52, 68, 0.28), transparent 55%), radial-gradient(circle at 80% 75%, rgba(56, 96, 112, 0.22), transparent 55%), linear-gradient(180deg, #151014 0%, #0a090b 100%)',
+  },
 };
 
 // 五位皇子夜宴与专属场景映射到 8 张场景图
@@ -89,7 +125,7 @@ export const EVENT_SCENE_MAP = {
   evt_final_eve: 'qianqing',
 };
 
-// 角色 ID -> 文件名前缀映射
+// 角色 ID -> 文件名前缀映射（同时支持宫廷与黑帮两套世界）
 export const CHARACTER_FILE_PREFIX = {
   xiao_lin: 'p1_xiaolin',
   xiao_heng: 'p2_xiaoheng',
@@ -97,6 +133,11 @@ export const CHARACTER_FILE_PREFIX = {
   xiao_che: 'p4_xiaoche',
   xiao_yan: 'p5_xiaoyan',
   empress: 'taihou',
+  char_1: 'g1_heir',
+  char_2: 'g2_ex',
+  char_3: 'g3_driver',
+  char_4: 'g4_henchman',
+  char_5: 'g5_mother',
 };
 
 export const CHARACTER_LABELS = {
@@ -115,7 +156,7 @@ export const EXPRESSION_LABELS = {
 };
 
 export function getSceneBg(sceneId) {
-  return SCENE_BACKGROUNDS[sceneId] || SCENE_BACKGROUNDS.road;
+  return SCENE_BACKGROUNDS[sceneId] || SCENE_BACKGROUNDS.scene_alley || SCENE_BACKGROUNDS.road;
 }
 
 // 场景/卡面图片候选路径（同时支持 .webp 和 .png）
@@ -124,9 +165,9 @@ export function getImageCandidates(baseName) {
   return [`/images/${baseName}.webp`, `/images/${baseName}.png`];
 }
 
-// 角色立绘候选路径：先尝试表情图 (.webp/.png)，缺失时自动退回平静图 (.webp/.png)，最后回落 SVG
+// 角色立绘候选路径：先尝试表情图 (.webp/.png)，缺失时自动退回平静图 (.webp/.png)
 export function getPortraitCandidates(charId, expression = 'calm') {
-  const prefix = CHARACTER_FILE_PREFIX[charId];
+  const prefix = CHARACTER_FILE_PREFIX[charId] || charId;
   if (!prefix) return [];
 
   const expr = expression === 'moved' ? 'tender' : expression;

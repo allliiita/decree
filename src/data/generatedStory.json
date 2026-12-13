@@ -1,0 +1,1948 @@
+{
+  "world": {
+    "id": "gangster",
+    "title": "雨夜强令牌",
+    "subtitle": "九龙城寨最后一夜",
+    "hook": "老爷子咽气前递来铜牌，每夜子时须按令行事，否则码头货柜见。",
+    "forcedReason": "铜牌背面刻着母亲沉江的坐标，不接令，明早潮水会送她回来。",
+    "scenes": {
+      "scene_club": {
+        "label": "霓虹夜总会暗房",
+        "file": "bg_club",
+        "gradient": "radial-gradient(circle at 70% 20%, rgba(158, 59, 46, 0.28), transparent 58%), linear-gradient(180deg, #1a1112 0%, #0b090a 100%)"
+      },
+      "scene_dock": {
+        "label": "雨夜旧码头",
+        "file": "bg_dock",
+        "gradient": "radial-gradient(circle at 35% 18%, rgba(78, 109, 122, 0.28), transparent 60%), linear-gradient(180deg, #11161a 0%, #080b0d 100%)"
+      },
+      "scene_mansion": {
+        "label": "半山老宅茶堂",
+        "file": "bg_mansion",
+        "gradient": "radial-gradient(circle at 50% 16%, rgba(168, 121, 62, 0.24), transparent 60%), linear-gradient(180deg, #1a1510 0%, #0c0a08 100%)"
+      },
+      "scene_car": {
+        "label": "黑车后座",
+        "file": "bg_car",
+        "gradient": "radial-gradient(circle at 60% 24%, rgba(110, 82, 124, 0.25), transparent 58%), linear-gradient(180deg, #141218 0%, #09080c 100%)"
+      },
+      "scene_alley": {
+        "label": "九龙潮湿后巷",
+        "file": "bg_alley",
+        "gradient": "radial-gradient(circle at 45% 22%, rgba(122, 82, 74, 0.24), transparent 60%), linear-gradient(180deg, #151212 0%, #090808 100%)"
+      }
+    }
+  },
+  "characters": [
+    {
+      "id": "char_1",
+      "name": "程家栋",
+      "role": "黑帮继承人",
+      "isCore": true,
+      "initialAttitude": "疏",
+      "portraitKey": "g1_heir",
+      "accent": "#9e3b2e",
+      "objectDetail": "铜壳打火机左手转三圈，火石没了也不换。",
+      "personality": "话少，看人先看手，点头只点一半。",
+      "softSpot": "母亲留下的断表带，缝在西装内袋。",
+      "secret": "他早知老爷子不是亲爹，铜牌是买他闭嘴的尾款。",
+      "relations": [
+        {
+          "targetId": "char_2",
+          "label": "旧情未清",
+          "kind": "lover",
+          "secret": false
+        },
+        {
+          "targetId": "char_3",
+          "label": "车匙之交",
+          "kind": "subordinate",
+          "secret": false
+        },
+        {
+          "targetId": "char_4",
+          "label": "同父异母",
+          "kind": "secret_kin",
+          "secret": true
+        },
+        {
+          "targetId": "char_5",
+          "label": "名义母子",
+          "kind": "family",
+          "secret": false
+        }
+      ]
+    },
+    {
+      "id": "char_2",
+      "name": "苏丽珍",
+      "role": "前任情人",
+      "isCore": false,
+      "initialAttitude": "疏",
+      "portraitKey": "g2_ex",
+      "accent": "#b56b78",
+      "objectDetail": "旧钥匙串三把，天天换包不换钥匙。",
+      "personality": "笑先到，话后到，真话永远不到。",
+      "softSpot": "程家栋当年塞给她的那张船票，还夹在账本里。",
+      "secret": "她替堂口主母做暗账，每笔抽三成，账本锁在码头储物柜。",
+      "relations": [
+        {
+          "targetId": "char_1",
+          "label": "旧情未清",
+          "kind": "lover",
+          "secret": false
+        },
+        {
+          "targetId": "char_4",
+          "label": "暗股同谋",
+          "kind": "secret_pact",
+          "secret": true
+        },
+        {
+          "targetId": "char_5",
+          "label": "账本主仆",
+          "kind": "debt",
+          "secret": false
+        }
+      ]
+    },
+    {
+      "id": "char_3",
+      "name": "陈七",
+      "role": "贴身司机",
+      "isCore": false,
+      "initialAttitude": "近",
+      "portraitKey": "g3_driver",
+      "accent": "#4e6d7a",
+      "objectDetail": "湿袖口永远卷两折，车钥匙挂断表带扣。",
+      "personality": "嘴比方向盘紧，后视镜里看人比看路多。",
+      "softSpot": "女儿在九龙城寨外读夜校，学费每月准时汇。",
+      "secret": "他替程家栋顶过一桩撞人案，案底在警署未销。",
+      "relations": [
+        {
+          "targetId": "char_1",
+          "label": "顶罪之恩",
+          "kind": "debt",
+          "secret": false
+        },
+        {
+          "targetId": "char_2",
+          "label": "递过钥匙",
+          "kind": "secret_pact",
+          "secret": true
+        },
+        {
+          "targetId": "char_4",
+          "label": "车场旧怨",
+          "kind": "rival",
+          "secret": false
+        }
+      ]
+    },
+    {
+      "id": "char_4",
+      "name": "麦志雄",
+      "role": "头号打手",
+      "isCore": false,
+      "initialAttitude": "敌",
+      "portraitKey": "g4_henchman",
+      "accent": "#a8793e",
+      "objectDetail": "指虎从不离手，烟灰直接弹在虎口上。",
+      "personality": "先动手，后问话，打完了才笑。",
+      "softSpot": "程家栋叫他一声“细雄”，他会收手。",
+      "secret": "他是老爷子在外面的种，程家栋同父异母的弟。",
+      "relations": [
+        {
+          "targetId": "char_1",
+          "label": "同父异母",
+          "kind": "secret_kin",
+          "secret": true
+        },
+        {
+          "targetId": "char_2",
+          "label": "暗股同谋",
+          "kind": "secret_pact",
+          "secret": true
+        },
+        {
+          "targetId": "char_5",
+          "label": "旧账未清",
+          "kind": "debt",
+          "secret": false
+        }
+      ]
+    },
+    {
+      "id": "char_5",
+      "name": "白萍",
+      "role": "堂口主母",
+      "isCore": false,
+      "initialAttitude": "疏",
+      "portraitKey": "g5_mother",
+      "accent": "#6e527c",
+      "objectDetail": "茶渍账本不离手，翻页前先舔一下中指。",
+      "personality": "茶凉了才开口，开口就是定论。",
+      "softSpot": "程家栋每年清明替她上香，她记着。",
+      "secret": "老爷子是她亲手送走的，药在茶里，账本记着分量。",
+      "relations": [
+        {
+          "targetId": "char_1",
+          "label": "名义母子",
+          "kind": "family",
+          "secret": false
+        },
+        {
+          "targetId": "char_2",
+          "label": "账本主仆",
+          "kind": "debt",
+          "secret": false
+        },
+        {
+          "targetId": "char_4",
+          "label": "旧账未清",
+          "kind": "debt",
+          "secret": false
+        }
+      ]
+    }
+  ],
+  "clues": {
+    "clue_1": {
+      "id": "clue_1",
+      "title": "断表带与旧钥匙",
+      "desc": "陈七车座缝里掉出半截断表带，扣上刻着程家栋母亲的名字。",
+      "sourceCharId": "char_3",
+      "targetCharId": "char_1",
+      "revealsSecretBetween": [
+        "char_1",
+        "char_4"
+      ]
+    },
+    "clue_2": {
+      "id": "clue_2",
+      "title": "船票背面血指印",
+      "desc": "苏丽珍账本夹层有张旧船票，背面血指印与麦志雄右手拇指吻合。",
+      "sourceCharId": "char_2",
+      "targetCharId": "char_4",
+      "revealsSecretBetween": [
+        "char_2",
+        "char_4"
+      ]
+    },
+    "clue_3": {
+      "id": "clue_3",
+      "title": "茶渍账本末页",
+      "desc": "麦志雄交出的账本末页，记着老爷子最后一壶茶的分量与日期。",
+      "sourceCharId": "char_4",
+      "targetCharId": "char_5",
+      "revealsSecretBetween": [
+        "char_5",
+        "char_1"
+      ]
+    }
+  },
+  "chapters": [
+    {
+      "number": 1,
+      "title": "雨夜接铜牌",
+      "sceneId": "scene_club",
+      "introBeats": [
+        {
+          "speaker": null,
+          "charId": null,
+          "expression": "calm",
+          "text": "灵堂白烛滴泪，铜牌压着老爷子咽气的那张纸。"
+        },
+        {
+          "speaker": "白萍",
+          "charId": "char_5",
+          "expression": "calm",
+          "text": "牌在你在，牌丢你陪葬。"
+        },
+        {
+          "speaker": "程家栋",
+          "charId": "char_1",
+          "expression": "calm",
+          "text": "背面刻的坐标，谁动的刀？"
+        },
+        {
+          "speaker": "白萍",
+          "charId": "char_5",
+          "expression": "calm",
+          "text": "问陈七，他车座底有答案。"
+        }
+      ],
+      "forcedCard": {
+        "type": "conquer",
+        "verb": "征服",
+        "command": "子时前让陈七亲口认下铜牌来路，否则码头货柜见。",
+        "allowedTargets": [
+          "char_3"
+        ]
+      },
+      "dayActions": 1,
+      "investigations": {
+        "char_1": {
+          "sceneId": "scene_car",
+          "intro": "程家栋坐进驾驶座，铜壳打火机左手转三圈，火石空响。",
+          "topics": [
+            {
+              "id": "t1",
+              "label": "铜牌背面刻的什么",
+              "replyBeats": [
+                {
+                  "speaker": "程家栋",
+                  "charId": "char_1",
+                  "expression": "calm",
+                  "text": "坐标，我妈沉江那夜的潮位。"
+                },
+                {
+                  "speaker": "程家栋",
+                  "charId": "char_1",
+                  "expression": "angry",
+                  "text": "别碰那断表带，缝在内袋的。"
+                }
+              ],
+              "attitudeShift": 1,
+              "dropClueId": null,
+              "rumorTo": {
+                "charId": "char_3",
+                "text": "程家栋在打听表带和铜牌的来路。"
+              }
+            },
+            {
+              "id": "t2",
+              "label": "打火机为何不换火石",
+              "replyBeats": [
+                {
+                  "speaker": "程家栋",
+                  "charId": "char_1",
+                  "expression": "calm",
+                  "text": "火石没了，火还在，就够点烟。"
+                }
+              ],
+              "attitudeShift": 0,
+              "dropClueId": null,
+              "rumorTo": null
+            }
+          ]
+        },
+        "char_2": {
+          "sceneId": "scene_club",
+          "intro": "苏丽珍在账房拨算盘，旧钥匙串搁在茶渍账本上。",
+          "topics": [
+            {
+              "id": "t1",
+              "label": "账本里夹着什么",
+              "replyBeats": [
+                {
+                  "speaker": "苏丽珍",
+                  "charId": "char_2",
+                  "expression": "calm",
+                  "text": "一张旧船票，早过期了。"
+                },
+                {
+                  "speaker": "苏丽珍",
+                  "charId": "char_2",
+                  "expression": "tender",
+                  "text": "你当年塞的，我夹着当书签。"
+                }
+              ],
+              "attitudeShift": 1,
+              "dropClueId": null,
+              "rumorTo": {
+                "charId": "char_5",
+                "text": "苏丽珍账本里还留着程家栋的旧物。"
+              }
+            },
+            {
+              "id": "t2",
+              "label": "三把钥匙开哪三扇门",
+              "replyBeats": [
+                {
+                  "speaker": "苏丽珍",
+                  "charId": "char_2",
+                  "expression": "calm",
+                  "text": "一扇码头柜，一扇账房，一扇不告诉你。"
+                }
+              ],
+              "attitudeShift": 0,
+              "dropClueId": null,
+              "rumorTo": null
+            }
+          ]
+        },
+        "char_3": {
+          "sceneId": "scene_car",
+          "intro": "陈七湿袖口卷两折，车钥匙挂断表带扣，正在擦后视镜。",
+          "topics": [
+            {
+              "id": "t1",
+              "label": "车座缝里掉的表带",
+              "replyBeats": [
+                {
+                  "speaker": "陈七",
+                  "charId": "char_3",
+                  "expression": "calm",
+                  "text": "旧东西，不知谁落的。"
+                },
+                {
+                  "speaker": "陈七",
+                  "charId": "char_3",
+                  "expression": "angry",
+                  "text": "栋哥，有些扣子解了系不回。"
+                }
+              ],
+              "attitudeShift": 1,
+              "dropClueId": null,
+              "rumorTo": {
+                "charId": "char_4",
+                "text": "陈七车座底的东西被程家栋翻过了。"
+              }
+            },
+            {
+              "id": "t2",
+              "label": "顶罪案底销了没有",
+              "replyBeats": [
+                {
+                  "speaker": "陈七",
+                  "charId": "char_3",
+                  "expression": "calm",
+                  "text": "警署档案，哪有那么容易销。"
+                }
+              ],
+              "attitudeShift": 0,
+              "dropClueId": null,
+              "rumorTo": null
+            }
+          ]
+        },
+        "char_4": {
+          "sceneId": "scene_alley",
+          "intro": "麦志雄在巷口弹烟灰在虎口，指虎反着霓虹光。",
+          "topics": [
+            {
+              "id": "t1",
+              "label": "指虎上为何有干血",
+              "replyBeats": [
+                {
+                  "speaker": "麦志雄",
+                  "charId": "char_4",
+                  "expression": "calm",
+                  "text": "别人的，不关你事。"
+                },
+                {
+                  "speaker": "麦志雄",
+                  "charId": "char_4",
+                  "expression": "angry",
+                  "text": "再问，这血就变你的。"
+                }
+              ],
+              "attitudeShift": -1,
+              "dropClueId": null,
+              "rumorTo": {
+                "charId": "char_2",
+                "text": "麦志雄在巷口堵过程家栋的问话。"
+              }
+            },
+            {
+              "id": "t2",
+              "label": "老爷子最后那壶茶",
+              "replyBeats": [
+                {
+                  "speaker": "麦志雄",
+                  "charId": "char_4",
+                  "expression": "calm",
+                  "text": "茶是主母泡的，我只管递壶。"
+                }
+              ],
+              "attitudeShift": 0,
+              "dropClueId": null,
+              "rumorTo": null
+            }
+          ]
+        },
+        "char_5": {
+          "sceneId": "scene_mansion",
+          "intro": "白萍翻茶渍账本，舔一下中指，纸页黏着干茶梗。",
+          "topics": [
+            {
+              "id": "t1",
+              "label": "老爷子最后一壶茶的分量",
+              "replyBeats": [
+                {
+                  "speaker": "白萍",
+                  "charId": "char_5",
+                  "expression": "calm",
+                  "text": "三克，多一钱他睡不着。"
+                },
+                {
+                  "speaker": "白萍",
+                  "charId": "char_5",
+                  "expression": "calm",
+                  "text": "账上记着，你翻也没用。"
+                }
+              ],
+              "attitudeShift": 1,
+              "dropClueId": null,
+              "rumorTo": {
+                "charId": "char_4",
+                "text": "主母的茶账被程家栋盯上了。"
+              }
+            },
+            {
+              "id": "t2",
+              "label": "铜牌为何现在才给",
+              "replyBeats": [
+                {
+                  "speaker": "白萍",
+                  "charId": "char_5",
+                  "expression": "calm",
+                  "text": "时辰到了，牌才认主。"
+                }
+              ],
+              "attitudeShift": 0,
+              "dropClueId": null,
+              "rumorTo": null
+            }
+          ]
+        }
+      },
+      "confrontations": {
+        "char_3": {
+          "sceneId": "scene_dock",
+          "openingBeats": [
+            {
+              "speaker": "陈七",
+              "charId": "char_3",
+              "expression": "calm",
+              "text": "码头货柜区，铁闸半落，雨滴敲在柜顶像算盘。"
+            },
+            {
+              "speaker": "陈七",
+              "charId": "char_3",
+              "expression": "calm",
+              "text": "栋哥，车我停好了，钥匙在车上。"
+            }
+          ],
+          "rounds": [
+            {
+              "prompt": "陈七靠着货柜，湿袖口滴水，钥匙串在指间转。",
+              "safe": {
+                "label": "把铜牌搁在柜门上",
+                "reply": "陈七瞥一眼铜牌，钥匙串停了半圈。",
+                "expression": "calm"
+              },
+              "risky": {
+                "label": "直接问表带名字",
+                "successReply": "陈七手一紧，钥匙串哗啦撞在铁皮上。",
+                "failReply": "陈七把钥匙串揣回兜，别过脸看雨。"
+              }
+            },
+            {
+              "prompt": "陈七说：顶罪那桩，你打算记到几时？",
+              "safe": {
+                "label": "说案底我替你销",
+                "reply": "陈七嘴角动了动，没笑，低头卷袖口。",
+                "expression": "calm"
+              },
+              "risky": {
+                "label": "反问案底换铜牌值不值",
+                "successReply": "陈七沉默很久，从兜里摸出半截表带。",
+                "failReply": "陈七把脸转向货柜，说栋哥你别逼我。"
+              }
+            },
+            {
+              "prompt": "陈七摊开手：表带扣上刻的名字，你认得不？",
+              "safe": {
+                "label": "说那是我妈的姓",
+                "reply": "陈七点头，把表带推过柜面，指尖发白。",
+                "expression": "calm"
+              },
+              "risky": {
+                "label": "逼问谁让你藏的",
+                "successReply": "陈七压低声音：老爷子叫我收好，别让你找。",
+                "failReply": "陈七摇头退半步，铁闸在他背后哐一声。"
+              }
+            },
+            {
+              "prompt": "陈七最后问：铜牌背面坐标，你真要去看？",
+              "safe": {
+                "label": "说潮水退前必到",
+                "reply": "陈七把车钥匙拍在柜上，断表带扣蹦了两下。",
+                "expression": "calm"
+              },
+              "risky": {
+                "label": "说你跟我一起去",
+                "successReply": "陈七盯雨看了三秒，拿起钥匙：开车。",
+                "failReply": "陈七把钥匙收回兜里，说这趟我不跟。"
+              }
+            }
+          ],
+          "clueReactions": {},
+          "wrongClueReply": "陈七看一眼那物件：栋哥，这跟今晚的事不搭。",
+          "winLine": "陈七把断表带塞进你手心：你妈的名字，我没动过。",
+          "loseLine": "陈七拉开车门：栋哥，雨大，我先送你回去。"
+        }
+      },
+      "endingCard": {
+        "title": "子时铜牌响",
+        "seal": "契",
+        "summary": "陈七认了表带，铜牌坐标指向码头旧柜，子时将至。",
+        "quote": "牌是死的，人是活的，活人别让死牌牵着走。"
+      },
+      "hookMessage": {
+        "fromCharId": "char_5",
+        "text": "子时前把事办妥，茶凉了我不续第二壶。"
+      }
+    },
+    {
+      "number": 2,
+      "title": "断表带与湿袖口",
+      "sceneId": "scene_club",
+      "introBeats": [
+        {
+          "speaker": null,
+          "charId": null,
+          "expression": "calm",
+          "text": "霓虹灯管漏电，水珠顺着铁闸滴进领口。"
+        },
+        {
+          "speaker": "陈七",
+          "charId": "char_3",
+          "expression": "calm",
+          "text": "车钥匙挂断表带扣，他说这扣子比命硬。"
+        },
+        {
+          "speaker": "程家栋",
+          "charId": "char_1",
+          "expression": "calm",
+          "text": "铜牌背面坐标磨花了，像谁拿指甲刮过。"
+        }
+      ],
+      "forcedCard": {
+        "type": "lust",
+        "verb": "纵欲",
+        "command": "苏丽珍在储物柜前等你，钥匙插在锁孔里转了半圈。",
+        "allowedTargets": [
+          "char_2",
+          "char_4"
+        ]
+      },
+      "dayActions": 2,
+      "investigations": {
+        "char_1": {
+          "sceneId": "scene_club",
+          "intro": "程家栋用铜壳打火机敲桌面，火石空转三圈。",
+          "topics": [
+            {
+              "id": "t1",
+              "label": "铜牌背面刮痕",
+              "replyBeats": [
+                {
+                  "speaker": "程家栋",
+                  "charId": "char_1",
+                  "expression": "calm",
+                  "text": "刮痕底下还有一层漆，是后补的。"
+                },
+                {
+                  "speaker": "程家栋",
+                  "charId": "char_1",
+                  "expression": "angry",
+                  "text": "老爷子写字从不刮底，这牌换过手。"
+                }
+              ],
+              "attitudeShift": 1,
+              "dropClueId": null,
+              "rumorTo": {
+                "charId": "char_5",
+                "text": "铜牌被人翻过底，白萍该知道。"
+              }
+            },
+            {
+              "id": "t2",
+              "label": "内袋断表带",
+              "replyBeats": [
+                {
+                  "speaker": "程家栋",
+                  "charId": "char_1",
+                  "expression": "tender",
+                  "text": "表带缝在西装内袋，线脚是她走前缝的。"
+                },
+                {
+                  "speaker": "程家栋",
+                  "charId": "char_1",
+                  "expression": "calm",
+                  "text": "陈七车里掉出半截，扣上刻着我妈名字。"
+                }
+              ],
+              "attitudeShift": 0,
+              "dropClueId": null,
+              "rumorTo": null
+            }
+          ]
+        },
+        "char_2": {
+          "sceneId": "scene_dock",
+          "intro": "苏丽珍拿旧钥匙串敲铁皮柜，三把钥匙叮当响。",
+          "topics": [
+            {
+              "id": "t1",
+              "label": "账本夹层船票",
+              "replyBeats": [
+                {
+                  "speaker": "苏丽珍",
+                  "charId": "char_2",
+                  "expression": "calm",
+                  "text": "账本里夹张旧船票，你当年塞给我的。"
+                },
+                {
+                  "speaker": "苏丽珍",
+                  "charId": "char_2",
+                  "expression": "angry",
+                  "text": "背面多了个血指印，不是我的。"
+                }
+              ],
+              "attitudeShift": 1,
+              "dropClueId": "clue_2",
+              "rumorTo": {
+                "charId": "char_4",
+                "text": "苏丽珍翻出船票，血印对得上谁的手。"
+              }
+            },
+            {
+              "id": "t2",
+              "label": "三把钥匙换包",
+              "replyBeats": [
+                {
+                  "speaker": "苏丽珍",
+                  "charId": "char_2",
+                  "expression": "calm",
+                  "text": "天天换包不换钥匙，锁头认得我。"
+                },
+                {
+                  "speaker": "苏丽珍",
+                  "charId": "char_2",
+                  "expression": "calm",
+                  "text": "码头储物柜第三格，租金交到月底。"
+                }
+              ],
+              "attitudeShift": 0,
+              "dropClueId": null,
+              "rumorTo": null
+            }
+          ]
+        },
+        "char_3": {
+          "sceneId": "scene_car",
+          "intro": "陈七湿袖口卷两折，车座缝里露出半截表带。",
+          "topics": [
+            {
+              "id": "t1",
+              "label": "车座缝断表带",
+              "replyBeats": [
+                {
+                  "speaker": "陈七",
+                  "charId": "char_3",
+                  "expression": "calm",
+                  "text": "表带从你内袋掉出来的，扣子断了一半。"
+                },
+                {
+                  "speaker": "陈七",
+                  "charId": "char_3",
+                  "expression": "calm",
+                  "text": "扣上刻的名字，我认得，你妈。"
+                }
+              ],
+              "attitudeShift": 1,
+              "dropClueId": "clue_1",
+              "rumorTo": {
+                "charId": "char_4",
+                "text": "陈七捡到半截表带，程家栋他妈的名字。"
+              }
+            },
+            {
+              "id": "t2",
+              "label": "顶罪案底未销",
+              "replyBeats": [
+                {
+                  "speaker": "陈七",
+                  "charId": "char_3",
+                  "expression": "calm",
+                  "text": "警署案底还挂着，我女儿学费不能断。"
+                },
+                {
+                  "speaker": "陈七",
+                  "charId": "char_3",
+                  "expression": "angry",
+                  "text": "车场那晚谁开的车，你比我清楚。"
+                }
+              ],
+              "attitudeShift": 0,
+              "dropClueId": null,
+              "rumorTo": null
+            }
+          ]
+        },
+        "char_4": {
+          "sceneId": "scene_alley",
+          "intro": "麦志雄把烟灰弹在虎口，指虎磕出闷响。",
+          "topics": [
+            {
+              "id": "t1",
+              "label": "细雄这声称呼",
+              "replyBeats": [
+                {
+                  "speaker": "麦志雄",
+                  "charId": "char_4",
+                  "expression": "calm",
+                  "text": "你叫一声细雄，我指虎就收半寸。"
+                },
+                {
+                  "speaker": "麦志雄",
+                  "charId": "char_4",
+                  "expression": "angry",
+                  "text": "别叫了，叫多了我怕自己手软。"
+                }
+              ],
+              "attitudeShift": 1,
+              "dropClueId": null,
+              "rumorTo": {
+                "charId": "char_2",
+                "text": "细雄听见那声称呼，指虎松了。"
+              }
+            },
+            {
+              "id": "t2",
+              "label": "指虎上的烟灰",
+              "replyBeats": [
+                {
+                  "speaker": "麦志雄",
+                  "charId": "char_4",
+                  "expression": "calm",
+                  "text": "指虎从不离手，烟灰弹虎口是习惯。"
+                },
+                {
+                  "speaker": "麦志雄",
+                  "charId": "char_4",
+                  "expression": "calm",
+                  "text": "这习惯谁教的，你去问老爷子。"
+                }
+              ],
+              "attitudeShift": 0,
+              "dropClueId": null,
+              "rumorTo": null
+            }
+          ]
+        },
+        "char_5": {
+          "sceneId": "scene_mansion",
+          "intro": "白萍舔一下中指，翻过茶渍账本第三页。",
+          "topics": [
+            {
+              "id": "t1",
+              "label": "账本茶渍深浅",
+              "replyBeats": [
+                {
+                  "speaker": "白萍",
+                  "charId": "char_5",
+                  "expression": "calm",
+                  "text": "茶渍深浅记着日子，老爷子那壶最浓。"
+                },
+                {
+                  "speaker": "白萍",
+                  "charId": "char_5",
+                  "expression": "calm",
+                  "text": "分量我亲手量的，账本不会说谎。"
+                }
+              ],
+              "attitudeShift": 1,
+              "dropClueId": null,
+              "rumorTo": {
+                "charId": "char_1",
+                "text": "白萍说老爷子那壶茶，分量她亲手量。"
+              }
+            },
+            {
+              "id": "t2",
+              "label": "清明上香旧事",
+              "replyBeats": [
+                {
+                  "speaker": "白萍",
+                  "charId": "char_5",
+                  "expression": "tender",
+                  "text": "每年清明你替我上香，我记在账本边角。"
+                },
+                {
+                  "speaker": "白萍",
+                  "charId": "char_5",
+                  "expression": "calm",
+                  "text": "记着归记着，账本翻页前先舔中指。"
+                }
+              ],
+              "attitudeShift": 0,
+              "dropClueId": null,
+              "rumorTo": null
+            }
+          ]
+        }
+      },
+      "confrontations": {
+        "char_2": {
+          "sceneId": "scene_dock",
+          "openingBeats": [
+            {
+              "speaker": "苏丽珍",
+              "charId": "char_2",
+              "expression": "calm",
+              "text": "储物柜铁门半开，船票在账本夹层露出角。"
+            },
+            {
+              "speaker": "苏丽珍",
+              "charId": "char_2",
+              "expression": "calm",
+              "text": "钥匙在我手里，锁头认我，不认你。"
+            }
+          ],
+          "rounds": [
+            {
+              "prompt": "你翻我账本，是想找船票还是找血印？",
+              "safe": {
+                "label": "先找船票",
+                "reply": "船票在夹层，血印在背面，你自己看。",
+                "expression": "calm"
+              },
+              "risky": {
+                "label": "血印是谁的",
+                "successReply": "指印纹路粗，右手拇指，你猜是谁。",
+                "failReply": "血印早干了，你拿什么对？"
+              }
+            },
+            {
+              "prompt": "堂口抽三成，你当我不知道？",
+              "safe": {
+                "label": "账本对得上",
+                "reply": "每笔都记着，对不上我头给你。",
+                "expression": "calm"
+              },
+              "risky": {
+                "label": "三成给谁",
+                "successReply": "主母拿两成，剩下一成买我的嘴。",
+                "failReply": "你管我给谁，先把铜牌事说清。"
+              }
+            },
+            {
+              "prompt": "陈七递过钥匙，你俩背着我做什么？",
+              "safe": {
+                "label": "只是开门",
+                "reply": "开柜取账本，钥匙是他顺手递的。",
+                "expression": "calm"
+              },
+              "risky": {
+                "label": "柜里还有什么",
+                "successReply": "柜底压着张旧船票，和你的断表带。",
+                "failReply": "柜里只有账本，你少疑神疑鬼。"
+              }
+            },
+            {
+              "prompt": "你内袋表带，和码头柜里那半截对得上吗？",
+              "safe": {
+                "label": "对得上",
+                "reply": "线脚一样，扣子断口一样，你说呢。",
+                "expression": "calm"
+              },
+              "risky": {
+                "label": "谁缝的线",
+                "successReply": "你妈缝的，她走前最后一针。",
+                "failReply": "线脚早磨平了，问也白问。"
+              }
+            }
+          ],
+          "clueReactions": {
+            "clue_2": {
+              "correct": true,
+              "progressBoost": 48,
+              "revealBeats": [
+                {
+                  "speaker": "苏丽珍",
+                  "charId": "char_2",
+                  "expression": "angry",
+                  "impact": true,
+                  "text": "血印是麦志雄的，他右手拇指少块皮。"
+                },
+                {
+                  "speaker": "苏丽珍",
+                  "charId": "char_2",
+                  "expression": "calm",
+                  "impact": true,
+                  "text": "船票是我买的，他抢过去按了指印。"
+                }
+              ],
+              "secretRevealText": "苏丽珍替麦志雄做暗账，船票是封口费凭证。"
+            }
+          },
+          "wrongClueReply": "拿错东西了，这半截表带跟码头不搭界。",
+          "winLine": "账本给你看，血印的事别扯上我。",
+          "loseLine": "钥匙我收回了，柜子明天换锁。"
+        },
+        "char_4": {
+          "sceneId": "scene_alley",
+          "openingBeats": [
+            {
+              "speaker": "麦志雄",
+              "charId": "char_4",
+              "expression": "calm",
+              "text": "巷尾水洼映着霓虹，麦志雄指虎刮过砖墙。"
+            },
+            {
+              "speaker": "麦志雄",
+              "charId": "char_4",
+              "expression": "calm",
+              "text": "铜牌的事你问错人了，我只管收账。"
+            }
+          ],
+          "rounds": [
+            {
+              "prompt": "船票背面血印，右手拇指少块皮，你的？",
+              "safe": {
+                "label": "先看指虎",
+                "reply": "指虎底下有旧疤，你自己凑近看。",
+                "expression": "calm"
+              },
+              "risky": {
+                "label": "按给谁看",
+                "successReply": "按给苏丽珍看，她账本缺个凭证。",
+                "failReply": "血印谁都能按，你少赖我。"
+              }
+            },
+            {
+              "prompt": "老爷子最后一壶茶，你送去的？",
+              "safe": {
+                "label": "我只送账本",
+                "reply": "茶是主母泡的，我送账本进门。",
+                "expression": "calm"
+              },
+              "risky": {
+                "label": "账本末页谁撕的",
+                "successReply": "末页记着分量，我撕了给主母看。",
+                "failReply": "账本好好的，你别乱翻。"
+              }
+            },
+            {
+              "prompt": "你叫我细雄的时候，手就不听使唤？",
+              "safe": {
+                "label": "只是称呼",
+                "reply": "叫什么都行，指虎收半寸是规矩。",
+                "expression": "calm"
+              },
+              "risky": {
+                "label": "谁教的规矩",
+                "successReply": "老爷子教的，他说听见这声就收手。",
+                "failReply": "规矩是我自己定的，问那么多。"
+              }
+            },
+            {
+              "prompt": "陈七车场那晚，你也在？",
+              "safe": {
+                "label": "我路过",
+                "reply": "车场灯暗，我路过没停车。",
+                "expression": "calm"
+              },
+              "risky": {
+                "label": "谁撞的人",
+                "successReply": "开车的是陈七，坐副驾的是你。",
+                "failReply": "那晚的事早结了，翻出来没意思。"
+              }
+            }
+          ],
+          "clueReactions": {
+            "clue_1": {
+              "correct": true,
+              "progressBoost": 48,
+              "revealBeats": [
+                {
+                  "speaker": "麦志雄",
+                  "charId": "char_4",
+                  "expression": "angry",
+                  "impact": true,
+                  "text": "断表带扣上刻的名字，我也有一截。"
+                },
+                {
+                  "speaker": "麦志雄",
+                  "charId": "char_4",
+                  "expression": "calm",
+                  "impact": true,
+                  "text": "老爷子给我那截，说是认亲的凭证。"
+                }
+              ],
+              "secretRevealText": "麦志雄是老爷子在外面的种，表带是认亲信物。"
+            }
+          },
+          "wrongClueReply": "这表带跟我没关系，你拿错人试了。",
+          "winLine": "指虎我收了，表带你留着，别声张。",
+          "loseLine": "问够了就滚，巷尾水冷，别湿鞋。"
+        }
+      },
+      "endingCard": {
+        "title": "断扣对血印",
+        "seal": "契",
+        "summary": "断表带扣上母亲名字，船票血印指向细雄，铜牌坐标还没开柜。",
+        "quote": "扣子断了能缝，人断了只能认。"
+      },
+      "hookMessage": {
+        "fromCharId": "char_5",
+        "text": "账本末页我撕了，子时前拿铜牌来换，别带人。"
+      }
+    },
+    {
+      "number": 3,
+      "title": "铜牌见血",
+      "sceneId": "scene_club",
+      "introBeats": [
+        {
+          "speaker": null,
+          "charId": null,
+          "expression": "calm",
+          "text": "子时前一刻，铜牌在桌面转出闷响。"
+        },
+        {
+          "speaker": "白萍",
+          "charId": "char_5",
+          "expression": "calm",
+          "text": "茶凉了。你妈那壶，我温了三年。"
+        },
+        {
+          "speaker": "程家栋",
+          "charId": "char_1",
+          "expression": "calm",
+          "text": "温到老爷子走，火候刚好。"
+        }
+      ],
+      "forcedCard": {
+        "type": "conquer",
+        "verb": "征服",
+        "command": "铜牌压桌：子时前，令堂的坐标要见光。",
+        "allowedTargets": [
+          "char_1",
+          "char_5"
+        ]
+      },
+      "dayActions": 2,
+      "investigations": {
+        "char_1": {
+          "sceneId": "scene_club",
+          "intro": "程家栋在牌桌边擦打火机，火石空转三圈。",
+          "topics": [
+            {
+              "id": "t1",
+              "label": "铜牌到底谁的",
+              "replyBeats": [
+                {
+                  "speaker": "程家栋",
+                  "charId": "char_1",
+                  "expression": "calm",
+                  "text": "牌是死的，人是活的。你信哪个？"
+                },
+                {
+                  "speaker": "程家栋",
+                  "charId": "char_1",
+                  "expression": "angry",
+                  "text": "别碰背面。那行字不是给你看的。"
+                }
+              ],
+              "attitudeShift": 1,
+              "dropClueId": null,
+              "rumorTo": {
+                "charId": "char_2",
+                "text": "他在查铜牌背面的刻痕，别让他先开柜。"
+              }
+            },
+            {
+              "id": "t2",
+              "label": "你妈留了什么",
+              "replyBeats": [
+                {
+                  "speaker": "程家栋",
+                  "charId": "char_1",
+                  "expression": "tender",
+                  "text": "半截表带。缝在内袋，洗烂了也不拆。"
+                },
+                {
+                  "speaker": "程家栋",
+                  "charId": "char_1",
+                  "expression": "calm",
+                  "text": "问够了？茶要凉第二回。"
+                }
+              ],
+              "attitudeShift": 0,
+              "dropClueId": null,
+              "rumorTo": null
+            }
+          ]
+        },
+        "char_2": {
+          "sceneId": "scene_alley",
+          "intro": "苏丽珍靠在铁闸边，钥匙串在指间转了一圈。",
+          "topics": [
+            {
+              "id": "t1",
+              "label": "账本锁在哪",
+              "replyBeats": [
+                {
+                  "speaker": "苏丽珍",
+                  "charId": "char_2",
+                  "expression": "calm",
+                  "text": "码头储物柜，三号。钥匙我天天换包不换。"
+                },
+                {
+                  "speaker": "苏丽珍",
+                  "charId": "char_2",
+                  "expression": "angry",
+                  "text": "你翻我账本，先问问船票答不答应。"
+                }
+              ],
+              "attitudeShift": 1,
+              "dropClueId": null,
+              "rumorTo": {
+                "charId": "char_4",
+                "text": "她提了船票。那东西还在账本夹层。"
+              }
+            },
+            {
+              "id": "t2",
+              "label": "船票谁的血",
+              "replyBeats": [
+                {
+                  "speaker": "苏丽珍",
+                  "charId": "char_2",
+                  "expression": "calm",
+                  "text": "血指印不是我的。你猜拇指是谁的？"
+                },
+                {
+                  "speaker": "苏丽珍",
+                  "charId": "char_2",
+                  "expression": "tender",
+                  "text": "那年船票他塞给我，我没上船。就这样。"
+                }
+              ],
+              "attitudeShift": 0,
+              "dropClueId": null,
+              "rumorTo": null
+            }
+          ]
+        },
+        "char_3": {
+          "sceneId": "scene_car",
+          "intro": "陈七在车里擦方向盘，湿袖口卷两折。",
+          "topics": [
+            {
+              "id": "t1",
+              "label": "车座缝里掉什么",
+              "replyBeats": [
+                {
+                  "speaker": "陈七",
+                  "charId": "char_3",
+                  "expression": "calm",
+                  "text": "半截表带。扣上刻着名字，我没敢扔。"
+                },
+                {
+                  "speaker": "陈七",
+                  "charId": "char_3",
+                  "expression": "angry",
+                  "text": "别问我哪来的。顶罪那次，我欠他的。"
+                }
+              ],
+              "attitudeShift": 1,
+              "dropClueId": "clue_1",
+              "rumorTo": {
+                "charId": "char_1",
+                "text": "陈七把表带交出去了。扣上名字他认得。"
+              }
+            },
+            {
+              "id": "t2",
+              "label": "那桩撞人案",
+              "replyBeats": [
+                {
+                  "speaker": "陈七",
+                  "charId": "char_3",
+                  "expression": "calm",
+                  "text": "案底没销。我女儿学费，每月准时汇。"
+                },
+                {
+                  "speaker": "陈七",
+                  "charId": "char_3",
+                  "expression": "calm",
+                  "text": "车匙挂断表带扣。你看着办。"
+                }
+              ],
+              "attitudeShift": 0,
+              "dropClueId": null,
+              "rumorTo": null
+            }
+          ]
+        },
+        "char_4": {
+          "sceneId": "scene_dock",
+          "intro": "麦志雄蹲在货柜边，烟灰弹在指虎虎口上。",
+          "topics": [
+            {
+              "id": "t1",
+              "label": "账本末页谁写的",
+              "replyBeats": [
+                {
+                  "speaker": "麦志雄",
+                  "charId": "char_4",
+                  "expression": "calm",
+                  "text": "茶的分量，日子的数。我交出来，你接得住？"
+                },
+                {
+                  "speaker": "麦志雄",
+                  "charId": "char_4",
+                  "expression": "angry",
+                  "text": "末页那壶茶，不是我泡的。别看我。"
+                }
+              ],
+              "attitudeShift": 1,
+              "dropClueId": "clue_3",
+              "rumorTo": {
+                "charId": "char_5",
+                "text": "账本末页落到他手上了。那壶茶瞒不住。"
+              }
+            },
+            {
+              "id": "t2",
+              "label": "你叫他细雄",
+              "replyBeats": [
+                {
+                  "speaker": "麦志雄",
+                  "charId": "char_4",
+                  "expression": "calm",
+                  "text": "他叫一声细雄，我收手。就一声。"
+                },
+                {
+                  "speaker": "麦志雄",
+                  "charId": "char_4",
+                  "expression": "angry",
+                  "text": "你问这个做什么？指虎不认人。"
+                }
+              ],
+              "attitudeShift": 0,
+              "dropClueId": null,
+              "rumorTo": null
+            }
+          ]
+        },
+        "char_5": {
+          "sceneId": "scene_mansion",
+          "intro": "白萍翻茶渍账本，舌尖先舔一下中指。",
+          "topics": [
+            {
+              "id": "t1",
+              "label": "最后一壶茶",
+              "replyBeats": [
+                {
+                  "speaker": "白萍",
+                  "charId": "char_5",
+                  "expression": "calm",
+                  "text": "分量记在末页。日子也记着，你翻就是。"
+                },
+                {
+                  "speaker": "白萍",
+                  "charId": "char_5",
+                  "expression": "angry",
+                  "text": "茶是我端的。手抖没抖，账本知道。"
+                }
+              ],
+              "attitudeShift": 1,
+              "dropClueId": null,
+              "rumorTo": {
+                "charId": "char_1",
+                "text": "主母让你翻末页。她连日子都没打算瞒。"
+              }
+            },
+            {
+              "id": "t2",
+              "label": "清明那炷香",
+              "replyBeats": [
+                {
+                  "speaker": "白萍",
+                  "charId": "char_5",
+                  "expression": "tender",
+                  "text": "每年清明你替我上香。我记着，没忘。"
+                },
+                {
+                  "speaker": "白萍",
+                  "charId": "char_5",
+                  "expression": "calm",
+                  "text": "记着归记着。账本归账本。"
+                }
+              ],
+              "attitudeShift": 0,
+              "dropClueId": null,
+              "rumorTo": null
+            }
+          ]
+        }
+      },
+      "confrontations": {
+        "char_1": {
+          "sceneId": "scene_club",
+          "openingBeats": [
+            {
+              "speaker": "程家栋",
+              "charId": "char_1",
+              "expression": "calm",
+              "text": "铜牌拍在桌面，茶渍震出一圈旧印。"
+            },
+            {
+              "speaker": "程家栋",
+              "charId": "char_1",
+              "expression": "calm",
+              "text": "子时未到。你手里那半截东西，先摆出来。"
+            }
+          ],
+          "rounds": [
+            {
+              "prompt": "表带扣上的名字，你认得几个？",
+              "safe": {
+                "label": "先认一个",
+                "reply": "他转打火机，火石空转三圈。",
+                "expression": "calm"
+              },
+              "risky": {
+                "label": "全名念出来",
+                "successReply": "他手指停在铜牌边，没再转。",
+                "failReply": "他把打火机拍下：念错一个字试试。"
+              }
+            },
+            {
+              "prompt": "铜牌背面刻的，是你妈还是你？",
+              "safe": {
+                "label": "刻的是坐标",
+                "reply": "他冷笑：坐标会沉，人不会。",
+                "expression": "calm"
+              },
+              "risky": {
+                "label": "刻的是尾款",
+                "successReply": "他眼神一沉，内袋表带露了角。",
+                "failReply": "他反问：你替谁问的？主母？"
+              }
+            },
+            {
+              "prompt": "细雄叫你一声哥，你应不应？",
+              "safe": {
+                "label": "应一声细雄",
+                "reply": "他别过脸，指节压在铜牌上。",
+                "expression": "tender"
+              },
+              "risky": {
+                "label": "你早知他是谁",
+                "successReply": "他松口：老爷子在外面的种。",
+                "failReply": "他起身：再提一句，今晚别想开柜。"
+              }
+            },
+            {
+              "prompt": "你妈沉江那晚，谁在码头？",
+              "safe": {
+                "label": "问主母",
+                "reply": "他擦火机：去问她那壶茶。",
+                "expression": "calm"
+              },
+              "risky": {
+                "label": "问你自己",
+                "successReply": "他低声道：我在。我什么都没做。",
+                "failReply": "他摔下打火机：你没资格问我。"
+              }
+            }
+          ],
+          "clueReactions": {
+            "clue_1": {
+              "correct": true,
+              "progressBoost": 48,
+              "revealBeats": [
+                {
+                  "speaker": "程家栋",
+                  "charId": "char_1",
+                  "expression": "angry",
+                  "impact": true,
+                  "text": "表带扣上是我妈的名字。谁让你翻车座？"
+                },
+                {
+                  "speaker": "程家栋",
+                  "charId": "char_1",
+                  "expression": "tender",
+                  "impact": true,
+                  "text": "细雄……老爷子在外面的种。你早知道了。"
+                }
+              ],
+              "secretRevealText": "他认了同父异母，铜牌是买他闭嘴的尾款。"
+            },
+            "clue_3": {
+              "correct": true,
+              "progressBoost": 48,
+              "revealBeats": [
+                {
+                  "speaker": "程家栋",
+                  "charId": "char_1",
+                  "expression": "angry",
+                  "impact": true,
+                  "text": "末页那壶茶的分量，主母亲笔。你拿给我看？"
+                }
+              ],
+              "secretRevealText": "茶里有药，账本记着分量，他早闻出来了。"
+            }
+          },
+          "wrongClueReply": "他扫一眼：这东西不姓程，收回去。",
+          "winLine": "他把铜牌推过来：开柜吧。我认。",
+          "loseLine": "他收走铜牌：子时过了，码头见。"
+        },
+        "char_5": {
+          "sceneId": "scene_mansion",
+          "openingBeats": [
+            {
+              "speaker": "白萍",
+              "charId": "char_5",
+              "expression": "calm",
+              "text": "账本摊在茶几，茶渍圈住最后一页。"
+            },
+            {
+              "speaker": "白萍",
+              "charId": "char_5",
+              "expression": "calm",
+              "text": "翻页前舔中指，是怕你看出纸黏。"
+            }
+          ],
+          "rounds": [
+            {
+              "prompt": "末页那壶茶，分量谁定的？",
+              "safe": {
+                "label": "问你定的",
+                "reply": "她舔中指翻页：分量在纸上。",
+                "expression": "calm"
+              },
+              "risky": {
+                "label": "问药定的",
+                "successReply": "她合上账本：你比你爹沉得住气。",
+                "failReply": "她把账本拍下：话到这儿，茶要凉。"
+              }
+            },
+            {
+              "prompt": "老爷子走那晚，谁端的茶？",
+              "safe": {
+                "label": "问茶是谁泡",
+                "reply": "她指节敲账本：泡茶的人，不在你面前。",
+                "expression": "calm"
+              },
+              "risky": {
+                "label": "问是你端的吗",
+                "successReply": "她笑出声：端茶的手，抖没抖账本知道。",
+                "failReply": "她冷脸：你妈沉江那晚，我也端过茶。"
+              }
+            },
+            {
+              "prompt": "细雄的账，你记了几分？",
+              "safe": {
+                "label": "问记了几分",
+                "reply": "她翻过一页：三分利，一分命。",
+                "expression": "calm"
+              },
+              "risky": {
+                "label": "问三分给谁",
+                "successReply": "她蘸茶在桌上写了个“雄”字。",
+                "failReply": "她合本：手伸太长，账会咬人。"
+              }
+            },
+            {
+              "prompt": "清明那炷香，你记着做什么？",
+              "safe": {
+                "label": "问记着做什么",
+                "reply": "她看向窗外：记着，才能算清。",
+                "expression": "tender"
+              },
+              "risky": {
+                "label": "问算清谁",
+                "successReply": "她低声：算清你妈的坐标，也算清你的。",
+                "failReply": "她把账本锁进抽屉：今晚到此。"
+              }
+            }
+          ],
+          "clueReactions": {
+            "clue_3": {
+              "correct": true,
+              "progressBoost": 48,
+              "revealBeats": [
+                {
+                  "speaker": "白萍",
+                  "charId": "char_5",
+                  "expression": "angry",
+                  "impact": true,
+                  "text": "末页是我写的。分量三克，日子你爹咽气那晚。"
+                },
+                {
+                  "speaker": "白萍",
+                  "charId": "char_5",
+                  "expression": "tender",
+                  "impact": true,
+                  "text": "我端了那壶茶。你每年清明上香，我受得起。"
+                }
+              ],
+              "secretRevealText": "她亲手送走老爷子，药在茶里，账本记着分量。"
+            },
+            "clue_2": {
+              "correct": true,
+              "progressBoost": 48,
+              "revealBeats": [
+                {
+                  "speaker": "白萍",
+                  "charId": "char_5",
+                  "expression": "angry",
+                  "impact": true,
+                  "text": "船票血指印是细雄的。他也在码头，那晚。"
+                }
+              ],
+              "secretRevealText": "细雄和丽珍暗股同谋，船票是分账的凭据。"
+            }
+          },
+          "wrongClueReply": "她舔中指：这纸不记你的事，换一张。",
+          "winLine": "她推过账本：拿去吧。茶我温着。",
+          "loseLine": "她锁抽屉：子时开柜，你自己去。"
+        }
+      },
+      "endingCard": {
+        "title": "铜牌见底",
+        "seal": "血",
+        "summary": "表带认亲，账本认药，铜牌背面的坐标只剩最后一步。",
+        "quote": "铜牌会沉，茶渍不会。谁端的茶，谁心里有数。"
+      },
+      "hookMessage": {
+        "fromCharId": "char_3",
+        "text": "车在码头等。储物柜三号，钥匙在丽珍包里。子时别迟到。"
+      }
+    }
+  ],
+  "banquetPool": {
+    "cards": [
+      {
+        "id": "b1",
+        "type": "kill",
+        "verb": "杀戮",
+        "command": "把叛徒右手按在火锅边沿，数到三才松。"
+      },
+      {
+        "id": "b2",
+        "type": "kill",
+        "verb": "杀戮",
+        "command": "用断表带勒住线人，直到他交出录音带。"
+      },
+      {
+        "id": "b3",
+        "type": "lust",
+        "verb": "纵欲",
+        "command": "灌醉对家女伴，套出码头交货的暗号。"
+      },
+      {
+        "id": "b4",
+        "type": "lust",
+        "verb": "纵欲",
+        "command": "在舞厅包厢点最贵的酒，让苏丽珍陪坐三巡。"
+      },
+      {
+        "id": "b5",
+        "type": "extravagance",
+        "verb": "奢靡",
+        "command": "把整条街的烟花买断，在堂口门口烧到天亮。"
+      },
+      {
+        "id": "b6",
+        "type": "extravagance",
+        "verb": "奢靡",
+        "command": "用金筷子夹烧鹅，喂给街边擦鞋仔，拍下来。"
+      },
+      {
+        "id": "b7",
+        "type": "conquer",
+        "verb": "征服",
+        "command": "带人踩进对家麻将馆，把牌桌掀到街心。"
+      },
+      {
+        "id": "b8",
+        "type": "conquer",
+        "verb": "征服",
+        "command": "让麦志雄把指虎拍在桌上，逼叔父们重新投票。"
+      }
+    ],
+    "genericRounds": {
+      "char_1": [
+        {
+          "prompt": "程家栋左手转打火机，火石空响，他看你手。",
+          "safe": {
+            "label": "递上火柴",
+            "reply": "他接过，没点，只把火柴盒捏扁。",
+            "expression": "calm"
+          },
+          "risky": {
+            "label": "抢打火机",
+            "successReply": "他松手，说：你比我急。",
+            "failReply": "他反扣你手腕，打火机落地滚远。"
+          }
+        },
+        {
+          "prompt": "他西装内袋露出断表带，指尖压回去。",
+          "safe": {
+            "label": "移开视线",
+            "reply": "他点一半头，把表带塞得更深。",
+            "expression": "tender"
+          },
+          "risky": {
+            "label": "问表带的事",
+            "successReply": "他顿两秒：旧东西，不换。",
+            "failReply": "他起身，椅子刮地，走了。"
+          }
+        },
+        {
+          "prompt": "他把茶推到你面前，杯沿有口红印。",
+          "safe": {
+            "label": "换一杯",
+            "reply": "他看你换杯，嘴角没动，眼动了。",
+            "expression": "calm"
+          },
+          "risky": {
+            "label": "直接喝那杯",
+            "successReply": "他低声：你不嫌。",
+            "failReply": "他拿走杯，倒进花盆。"
+          }
+        },
+        {
+          "prompt": "雨打铁闸，他站在闸后，只露半张脸。",
+          "safe": {
+            "label": "递伞过去",
+            "reply": "他接伞，没撑，夹在腋下。",
+            "expression": "calm"
+          },
+          "risky": {
+            "label": "拉闸问清楚",
+            "successReply": "他跨出来，雨淋肩：讲。",
+            "failReply": "他退后，铁闸哗啦落下。"
+          }
+        }
+      ],
+      "char_2": [
+        {
+          "prompt": "苏丽珍换新包，旧钥匙串还在，三把响。",
+          "safe": {
+            "label": "夸包好看",
+            "reply": "她笑：包是新的，钥匙是旧的。",
+            "expression": "calm"
+          },
+          "risky": {
+            "label": "问钥匙开哪扇门",
+            "successReply": "她晃钥匙：你猜中就告诉你。",
+            "failReply": "她把钥匙塞回包底，笑没了。"
+          }
+        },
+        {
+          "prompt": "她翻账本，船票夹在夹缝，露出一角。",
+          "safe": {
+            "label": "假装没看见",
+            "reply": "她合上账本，指甲刮过封皮。",
+            "expression": "calm"
+          },
+          "risky": {
+            "label": "抽出船票",
+            "successReply": "她没抢，只说：过期了。",
+            "failReply": "她按住票，指节发白。"
+          }
+        },
+        {
+          "prompt": "她给你倒酒，先倒自己那杯，满到边。",
+          "safe": {
+            "label": "碰杯不说话",
+            "reply": "她碰完不喝，看你喝。",
+            "expression": "calm"
+          },
+          "risky": {
+            "label": "问她替谁挡酒",
+            "successReply": "她笑：替你，信不信？",
+            "failReply": "她泼掉酒，重新倒。"
+          }
+        },
+        {
+          "prompt": "舞厅灯转，她靠过来，手袋硌着你腰。",
+          "safe": {
+            "label": "扶她站稳",
+            "reply": "她退半步：手很规矩。",
+            "expression": "tender"
+          },
+          "risky": {
+            "label": "摸她手袋",
+            "successReply": "她让你摸，里面只有钥匙。",
+            "failReply": "她拍开你手，转身找别人跳。"
+          }
+        }
+      ],
+      "char_3": [
+        {
+          "prompt": "陈七湿袖口卷两折，车钥匙挂断表带扣。",
+          "safe": {
+            "label": "递干毛巾",
+            "reply": "他擦手，钥匙扣叮一声。",
+            "expression": "calm"
+          },
+          "risky": {
+            "label": "问表带扣来历",
+            "successReply": "他看后视镜：老板给的。",
+            "failReply": "他把钥匙塞进口袋，不答。"
+          }
+        },
+        {
+          "prompt": "后视镜里他看你，比看路多三秒。",
+          "safe": {
+            "label": "看窗外",
+            "reply": "他调镜，镜里只剩雨。",
+            "expression": "calm"
+          },
+          "risky": {
+            "label": "回看镜里",
+            "successReply": "他先移开，说：到了。",
+            "failReply": "他踩刹车，车停路心。"
+          }
+        },
+        {
+          "prompt": "他数钞票，汇学费，每月准时，今天迟了。",
+          "safe": {
+            "label": "不问",
+            "reply": "他数完塞信封，封口舔湿。",
+            "expression": "calm"
+          },
+          "risky": {
+            "label": "问女儿的事",
+            "successReply": "他嗯一声：夜校，快毕业。",
+            "failReply": "他封口按死，信封进内袋。"
+          }
+        },
+        {
+          "prompt": "铁闸半开，他手搭方向盘，没熄火。",
+          "safe": {
+            "label": "坐后排等",
+            "reply": "他熄火，拔钥匙，不回头。",
+            "expression": "calm"
+          },
+          "risky": {
+            "label": "拔他车钥匙",
+            "successReply": "他松手：你开。",
+            "failReply": "他抓住你手腕，钥匙还在锁孔。"
+          }
+        }
+      ],
+      "char_4": [
+        {
+          "prompt": "麦志雄指虎拍桌，烟灰弹在虎口，烫红。",
+          "safe": {
+            "label": "推烟灰缸过去",
+            "reply": "他看你一眼，烟头按进去。",
+            "expression": "calm"
+          },
+          "risky": {
+            "label": "拿他指虎",
+            "successReply": "他让你拿，说：戴戴看。",
+            "failReply": "他反手扣住你，指虎抵喉。"
+          }
+        },
+        {
+          "prompt": "他先动手掀桌，才问：谁讲的？",
+          "safe": {
+            "label": "退到门边",
+            "reply": "他笑：识相。",
+            "expression": "calm"
+          },
+          "risky": {
+            "label": "挡他第二拳",
+            "successReply": "他收手，喘气：你够胆。",
+            "failReply": "他第二拳到你脸前，停住，更吓人。"
+          }
+        },
+        {
+          "prompt": "程家栋喊一声细雄，他拳头停在半空。",
+          "safe": {
+            "label": "看程家栋",
+            "reply": "他收手，指虎慢慢松。",
+            "expression": "calm"
+          },
+          "risky": {
+            "label": "学程家栋喊细雄",
+            "successReply": "他愣住，然后笑出声。",
+            "failReply": "他转头：你算老几？"
+          }
+        },
+        {
+          "prompt": "他打完人，蹲下给对手点烟，火机借你的。",
+          "safe": {
+            "label": "递打火机",
+            "reply": "他点完还你，烟灰又弹虎口。",
+            "expression": "calm"
+          },
+          "risky": {
+            "label": "问他为什么还点烟",
+            "successReply": "他吐烟：打完，都是兄弟。",
+            "failReply": "他把烟掐在对方手心。"
+          }
+        }
+      ],
+      "char_5": [
+        {
+          "prompt": "白萍翻账本，舔中指，茶凉了才开口。",
+          "safe": {
+            "label": "给她续茶",
+            "reply": "她看你续茶，翻页慢半拍。",
+            "expression": "calm"
+          },
+          "risky": {
+            "label": "按她账本",
+            "successReply": "她让你按，说：看可以，改不行。",
+            "failReply": "她抽走账本，茶泼在桌。"
+          }
+        },
+        {
+          "prompt": "账本茶渍圈着三个名字，其中一个是你。",
+          "safe": {
+            "label": "指自己名字",
+            "reply": "她点头：圈着，还没划。",
+            "expression": "calm"
+          },
+          "risky": {
+            "label": "撕那页",
+            "successReply": "她笑：撕了，我还有一本。",
+            "failReply": "她按住你手，指甲掐进纸。"
+          }
+        },
+        {
+          "prompt": "清明她上香，程家栋替她点，她记着。",
+          "safe": {
+            "label": "递香过去",
+            "reply": "她接香，先插你的，再插她的。",
+            "expression": "tender"
+          },
+          "risky": {
+            "label": "问替谁上香",
+            "successReply": "她看香灰：替该替的人。",
+            "failReply": "她拔香，火星断在地上。"
+          }
+        },
+        {
+          "prompt": "她茶凉了不换，等你先开口，开口就是定论。",
+          "safe": {
+            "label": "等她开口",
+            "reply": "她等更久，茶渍又深一圈。",
+            "expression": "calm"
+          },
+          "risky": {
+            "label": "先替她定论",
+            "successReply": "她挑眉：你讲，我听着。",
+            "failReply": "她起身：定论只能我讲。"
+          }
+        }
+      ]
+    }
+  }
+}

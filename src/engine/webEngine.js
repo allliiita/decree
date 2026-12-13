@@ -200,6 +200,9 @@ function findInvestigationTopic(state, story, charId, topicId) {
   const chapter = getCurrentChapter(state, story);
   const candidates = [];
 
+  if (chapter?.investigations?.[charId]?.topics && Array.isArray(chapter.investigations[charId].topics)) {
+    candidates.push(...chapter.investigations[charId].topics);
+  }
   if (chapter?.investigation) {
     if (Array.isArray(chapter.investigation)) {
       candidates.push(...chapter.investigation);
@@ -223,7 +226,6 @@ function findInvestigationTopic(state, story, charId, topicId) {
     candidates.push(...charMeta.topics);
   }
 
-  // Prefer exact match on both charId and topicId when topic has charId
   const exact = candidates.find(
     (t) =>
       (t.id === topicId || t.topicId === topicId) &&
@@ -238,7 +240,11 @@ function getConfrontationConfig(state, story, targetId) {
   if (state?.mode === 'banquet') {
     const card = state.currentCard || {};
     const byTarget = card.confrontations?.[targetId] || story?.banquetPool?.confrontations?.[targetId];
-    return byTarget || card.confrontation || card || {};
+    const genericRounds = story?.banquetPool?.genericRounds?.[targetId] || [];
+    return {
+      ...(byTarget || card.confrontation || card || {}),
+      rounds: (byTarget?.rounds?.length ? byTarget.rounds : genericRounds),
+    };
   }
   const chapter = getCurrentChapter(state, story);
   if (!chapter) return {};
@@ -842,12 +848,13 @@ export function runInvestigationTopic(state, story, charId, topicId) {
   };
 
   // If the topic whispers a rumor about another character, also stamp that character's redHint
-  const rumorTargetId = topic.rumorTargetId || null;
-  if (rumorTargetId && rumorRedHint && nextCharacters[rumorTargetId] && rumorTargetId !== charId) {
+  const rumorTargetId = topic.rumorTo?.charId || topic.rumorTargetId || null;
+  const effectiveRumor = topic.rumorTo?.text || rumorRedHint;
+  if (rumorTargetId && effectiveRumor && nextCharacters[rumorTargetId] && rumorTargetId !== charId) {
     nextCharacters[rumorTargetId] = {
       ...nextCharacters[rumorTargetId],
-      redHint: rumorRedHint,
-      memories: appendMemory(nextCharacters[rumorTargetId].memories, rumorRedHint),
+      redHint: effectiveRumor,
+      memories: appendMemory(nextCharacters[rumorTargetId].memories, effectiveRumor),
     };
   }
 
@@ -869,7 +876,7 @@ export function runInvestigationTopic(state, story, charId, topicId) {
       droppedClueId,
       droppedClueName: clueMeta?.name || clueMeta?.title || droppedClueId,
       isNewClue,
-      redHint: rumorRedHint,
+      redHint: effectiveRumor,
       attitudeShift: attDelta,
     },
     eventLog: pushEventLog(state.eventLog, {
@@ -910,11 +917,16 @@ export function startConfrontation(state, story) {
   const config = getConfrontationConfig(state, story, targetId);
   const tutorial = isTutorialChapter(state, story);
   const startProgress = getStartingProgress(targetState.attitude);
+  const rounds =
+    Array.isArray(config.rounds) && config.rounds.length
+      ? config.rounds
+      : story?.banquetPool?.genericRounds?.[targetId] || [];
   const maxMoves = config.maxMoves || MAX_CONFRONTATION_MOVES;
   const openingLine =
+    config.openingBeats?.[0]?.text ||
     config.openingLine ||
     config.opening ||
-    `${targetName}抬眼看向你，指间夹着未燃尽的烟：「说吧，老大派你来，是打算怎么收场？」`;
+    `说吧，老大派你来，是打算怎么收场？`;
 
   return {
     ...state,
@@ -924,6 +936,9 @@ export function startConfrontation(state, story) {
     confrontation: {
       targetId,
       targetName,
+      sceneId: config.sceneId || chapter?.sceneId || 'scene_club',
+      rounds,
+      roundIndex: 0,
       startAttitude: targetState.attitude,
       startProgress,
       progress: startProgress,
@@ -935,24 +950,26 @@ export function startConfrontation(state, story) {
       clueReactions: config.clueReactions || {},
       wrongClueReply:
         config.wrongClueReply ||
-        `${targetName}扫了一眼你亮出的证物，冷笑出声：「拿这种东西糊弄我？看来你手里根本没牌。」`,
+        `拿这种东西糊弄我？看来你手里根本没牌。`,
       moves: config.moves || null,
       breakLine:
+        config.winLine ||
         config.breakLine ||
         config.victoryLine ||
-        `${targetName}脸色彻底白了，靠背一沉，终于松口：「……行，算你赢了。」`,
+        `……行，算你赢了。`,
       failLine:
+        config.loseLine ||
         config.failLine ||
         config.defeatLine ||
-        `${targetName}起身拂袖而去，留下一句冷笑：「就这点本事，也敢替老大传话？」`,
-      expression: 'guarded',
+        `就这点本事，也敢替老大传话？`,
+      expression: 'calm',
       status: 'active',
       finished: false,
       outcome: null,
       log: [
         {
           id: 'open_0',
-          speaker: targetName,
+          speaker: config.openingBeats?.[0]?.speaker ?? targetName,
           type: 'opening',
           text: openingLine,
           progressAfter: startProgress,
@@ -1164,24 +1181,29 @@ export function playConfrontationMove(state, story, moveType, payload = {}) {
   let label = '';
   let extraRevealedSecretId = null;
 
+  const curRound = conf.rounds?.[Math.min(conf.roundIndex || 0, Math.max(0, (conf.rounds?.length || 1) - 1))];
+
   if (moveType === 'safe') {
     progressDelta = conf.isTutorial ? TUTORIAL_SAFE_MOVE_DELTA : SAFE_MOVE_DELTA;
-    label = conf.moves?.safe?.label || '稳扎稳打';
+    label = curRound?.safe?.label || conf.moves?.safe?.label || '稳扎稳打';
     replyText =
+      curRound?.safe?.reply ||
       conf.moves?.safe?.reply ||
       `你步步为营、拿规矩压阵。${targetName}神色微沉，防线松动了一截。`;
-    expression = 'guarded';
+    expression = curRound?.safe?.expression || 'calm';
   } else if (moveType === 'risky') {
     const roll = typeof payload?.roll === 'number' ? payload.roll : Math.random();
     const succeeded = conf.isTutorial ? true : roll < RISKY_SUCCESS_CHANCE;
     progressDelta = succeeded ? RISKY_SUCCESS_DELTA : RISKY_FAIL_DELTA;
-    label = conf.moves?.risky?.label || (succeeded ? '险招压境（得手）' : '险招压境（反噬）');
+    label = curRound?.risky?.label || conf.moves?.risky?.label || (succeeded ? '险招压境（得手）' : '险招压境（反噬）');
     replyText = succeeded
-      ? conf.moves?.risky?.successReply ||
+      ? curRound?.risky?.successReply ||
+        conf.moves?.risky?.successReply ||
         `你孤注一掷直逼要害！${targetName}猝不及防，呼吸骤乱，防线瞬间撕开大口！`
-      : conf.moves?.risky?.failReply ||
+      : curRound?.risky?.failReply ||
+        conf.moves?.risky?.failReply ||
         `你出招过猛露出破绽，${targetName}反手扣住你的话柄，局势倒退一分！`;
-    expression = succeeded ? 'shocked' : 'smirk';
+    expression = succeeded ? 'angry' : 'calm';
   } else if (moveType === 'free') {
     const inputText = typeof payload === 'string' ? payload : payload?.text || '';
     const judged = payload?.evaluation || evaluateFreeTextLocal(inputText, targetMeta, story);
@@ -1189,13 +1211,14 @@ export function playConfrontationMove(state, story, moveType, payload = {}) {
     attitudeDelta = clamp(judged.attitudeShift, -1, 1);
     label = `自由发言 · ${judged.intentLabel}`;
     replyText = judged.reply;
-    expression = judged.expression || 'neutral';
+    expression = judged.expression || 'calm';
     extraRevealedSecretId = judged.revealedSecretId || null;
   } else {
     return { ...state, lastNotice: `未知的对峙行动类型：${moveType}` };
   }
 
   const nextMovesLeft = Math.max(0, conf.movesLeft - 1);
+  const nextRoundIndex = (conf.roundIndex || 0) + 1;
   const nextProgress = clamp(conf.progress + progressDelta, MIN_PROGRESS, MAX_PROGRESS);
   const won = nextProgress >= MAX_PROGRESS;
   const lost = !won && nextMovesLeft <= 0;
@@ -1257,9 +1280,10 @@ export function playConfrontationMove(state, story, moveType, payload = {}) {
     lastNotice: null,
     confrontation: {
       ...conf,
+      roundIndex: nextRoundIndex,
       progress: nextProgress,
       movesLeft: nextMovesLeft,
-      expression: won ? 'broken' : lost ? 'smirk' : expression,
+      expression: won ? 'angry' : lost ? 'calm' : expression,
       status: won ? 'won' : lost ? 'lost' : 'active',
       finished: won || lost,
       outcome: won ? 'won' : lost ? 'lost' : null,
